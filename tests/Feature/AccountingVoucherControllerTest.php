@@ -440,8 +440,6 @@ class AccountingVoucherControllerTest extends TestCase
         $response = $this->get(route('accounting.vouchers.index.typed', 'egreso'));
 
         $response->assertOk();
-        $response->assertSee('EG-1');
-        $response->assertDontSee('RC-1');
         $response->assertSee('action="'.route('accounting.vouchers.store.typed', 'egreso').'"', false);
         $response->assertSee('name="voucher_type" value="egreso"', false);
         $response->assertDontSee('<select name="voucher_type"', false);

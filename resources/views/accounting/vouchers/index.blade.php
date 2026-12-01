@@ -22,9 +22,9 @@
     </x-slot>
 
     <div class="min-h-screen bg-[#f3f5f1] px-4 py-8 sm:px-8">
-        <div class="mx-auto grid max-w-7xl gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <div class="mx-auto grid max-w-[1800px] gap-6">
             @if($selectedVoucher)
-                <div class="lg:col-span-2">
+                <div>
                     <x-document-preview
                         title="Comprobante contable"
                         :number="$selectedVoucher->consecutive"
@@ -137,35 +137,6 @@
                 </form>
             </section>
 
-            <aside class="rounded-xl bg-white p-5 shadow-sm">
-                <h2 class="mb-4 font-bold text-gray-800">Historial de {{ $voucherTypeLabel ?? 'comprobantes' }}</h2>
-                <div class="space-y-3">
-                    @forelse($vouchers as $voucher)
-                        <article class="rounded-md border border-gray-100 p-3">
-                            <div class="flex justify-between text-xs"><strong>{{ strtoupper(str_replace('_', ' ', $voucher->voucher_type)) }}</strong><span>{{ $voucher->consecutive }}</span></div>
-                            <p class="mt-1 text-xs text-gray-500">{{ $voucher->voucher_date }} · {{ $voucher->creator?->name ?? 'Sistema' }}</p>
-                            <p class="mt-2 text-sm font-semibold text-[#227c70]">${{ number_format($voucher->total_debit, 2) }}</p>
-                            <div class="mt-2 flex flex-wrap gap-1 text-xs">
-                                @if($voucherType)
-                                    <a href="{{ route('accounting.vouchers.index.typed', ['voucherType' => $voucher->voucher_type, 'preview' => $voucher->id]) }}" class="rounded border px-2 py-1">Vista previa</a>
-                                @else
-                                    <a href="{{ route('accounting.vouchers.index', ['preview' => $voucher->id]) }}" class="rounded border px-2 py-1">Vista previa</a>
-                                @endif
-                                <a href="{{ route('accounting.vouchers.statement', $voucher) }}" class="rounded border px-2 py-1">Imprimir</a>
-                                <button type="button" onclick="openVoucherModal({{ $voucher->id }})" class="rounded border px-2 py-1">Asiento contable</button>
-                                <a href="{{ route('accounting.vouchers.statement', $voucher) }}?download=1" class="rounded border px-2 py-1">Descargar</a>
-                                <a href="{{ route('accounting.vouchers.statement', $voucher) }}" class="rounded border px-2 py-1">Estado de cuenta</a>
-                                @if(in_array($voucher->voucher_type, ['egreso', 'recibo_caja'], true))
-                                    <form method="POST" action="{{ route('accounting.vouchers.email', $voucher) }}" class="flex gap-1">@csrf<input type="email" name="email" required placeholder="correo" class="w-32 rounded border px-1 py-1"><button class="rounded bg-[#227c70] px-2 py-1 text-white hover:bg-[#1a5f55]">Enviar</button></form>
-                                @endif
-                                <form method="POST" action="{{ route('accounting.vouchers.destroy', $voucher) }}" onsubmit="return confirm('¿Eliminar comprobante?')">@csrf @method('DELETE')<button class="rounded border border-red-200 px-2 py-1 text-red-600">Eliminar</button></form>
-                            </div>
-                        </article>
-                    @empty
-                        <p class="text-sm text-gray-500">No hay comprobantes registrados.</p>
-                    @endforelse
-                </div>
-            </aside>
         </div>
     </div>
     @if($voucherType === 'saldos_iniciales')

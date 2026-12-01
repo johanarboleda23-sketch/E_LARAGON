@@ -122,6 +122,69 @@ class CostControllerTest extends TestCase
             });
     }
 
+    public function test_cost_report_can_search_products_by_name_or_code(): void
+    {
+        $this->authenticateWithCompany();
+        $matchingItem = Item::factory()->create(['name' => 'Válvula industrial', 'code' => 'VAL-900']);
+        Item::factory()->create(['name' => 'Cable eléctrico', 'code' => 'CAB-100']);
+
+        $this->get(route('costs.index', ['search' => 'VAL-900']))
+            ->assertOk()
+            ->assertSeeText($matchingItem->name)
+            ->assertSee('Buscar producto')
+            ->assertSee('Seleccionar productos visibles')
+            ->assertSee('Eliminar seleccionados')
+            ->assertDontSeeText('Cable eléctrico');
+
+        $this->get(route('costs.index', ['search' => 'Válvula']))
+            ->assertOk()->assertSeeText('VAL-900')->assertDontSeeText('CAB-100');
+    }
+
+    public function test_costs_bulk_delete_removes_selected_products_without_history_and_preserves_history(): void
+    {
+        $company = $this->authenticateWithCompany();
+        $eligibleItem = Item::factory()->create(['company_id' => $company->id, 'name' => 'Producto eliminable']);
+        $historicalItem = Item::factory()->create(['company_id' => $company->id, 'name' => 'Producto histórico']);
+        $purchase = Purchase::create([
+            'company_id' => $company->id,
+            'invoice_number' => 'COST-BULK-001',
+            'provider' => 'Proveedor',
+            'purchase_date' => now()->toDateString(),
+        ]);
+        $purchase->details()->create([
+            'item_id' => $historicalItem->id,
+            'quantity' => 1,
+            'cost_price' => 50,
+            'iva_percentage' => 0,
+            'iva_value' => 0,
+            'utility_percentage' => 0,
+            'calculated_sale_price' => 50,
+        ]);
+
+        $this->delete(route('costs.bulk-destroy'), ['items' => [$eligibleItem->id, $historicalItem->id]])
+            ->assertRedirect()->assertSessionHas('warning', 'Se eliminaron 1 productos. Se conservaron 1 porque tienen movimientos o documentos asociados.');
+
+        $this->assertDatabaseMissing('items', ['id' => $eligibleItem->id]);
+        $this->assertModelExists($historicalItem);
+        $this->assertModelExists($purchase);
+    }
+
+    public function test_costs_bulk_delete_cannot_target_another_company_or_a_service(): void
+    {
+        $this->authenticateWithCompany();
+        $otherCompany = Company::factory()->create();
+        $foreignItem = Item::factory()->create(['company_id' => $otherCompany->id]);
+        $service = Item::factory()->create(['type' => 'servicio']);
+
+        $this->delete(route('costs.bulk-destroy'), ['items' => [$foreignItem->id]])
+            ->assertSessionHasErrors('items');
+        $this->delete(route('costs.bulk-destroy'), ['items' => [$service->id]])
+            ->assertSessionHasErrors('items');
+
+        $this->assertModelExists($foreignItem);
+        $this->assertModelExists($service);
+    }
+
     private function authenticateWithCompany(): Company
     {
         $company = Company::factory()->create();

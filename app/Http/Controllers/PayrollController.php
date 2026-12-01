@@ -137,6 +137,10 @@ class PayrollController extends Controller
         $line->load(['employee', 'payrollRun']);
         abort_unless($line->employee?->email, 422, 'El empleado no tiene un correo registrado.');
 
+        if (! $this->hasDeliveryMailer()) {
+            return back()->with('error', 'El correo no está configurado para realizar envíos reales. Configura el servicio de correo en Laravel Cloud.');
+        }
+
         $run = $line->payrollRun;
         $body = "Desprendible de nómina\n\n"
             ."Empleado: {$line->employee->name}\n"
@@ -160,12 +164,30 @@ class PayrollController extends Controller
             ."Provisión vacaciones: {$line->vacation_provision}\n"
             ."Costo total empresa: {$line->employer_cost}";
 
-        Mail::raw($body, function ($message) use ($line, $run) {
-            $message->to($line->employee->email)
-                ->subject('Desprendible de nómina '.$run->period);
-        });
+        try {
+            Mail::raw($body, function ($message) use ($line, $run) {
+                $message->to($line->employee->email)
+                    ->subject('Desprendible de nómina '.$run->period);
+            });
+        } catch (\Throwable $exception) {
+            report($exception);
 
-        return back()->with('success', 'Nómina enviada a '.$line->employee->email.'.');
+            return back()->with('error', 'No se pudo enviar el desprendible. El correo sigue pendiente.');
+        }
+
+        return back()->with('success', 'Desprendible entregado al servicio de correo para '.$line->employee->email.'.');
+    }
+
+    private function hasDeliveryMailer(): bool
+    {
+        $mailer = config('mail.default');
+        $transport = config('mail.mailers.'.$mailer.'.transport');
+
+        if ($transport === 'array') {
+            return app()->environment('testing');
+        }
+
+        return ! in_array($transport, ['log', null], true);
     }
 
     public function show(PayrollRun $run)

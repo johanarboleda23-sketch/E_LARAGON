@@ -24,13 +24,14 @@
                 $payrollModules = [
                     ['label' => 'Liquidación', 'icon' => '◎', 'href' => '#liquidacion', 'active' => true],
                     ['label' => 'Seguridad social', 'icon' => '＋', 'href' => '#seguridad-social', 'active' => false],
-                    ['label' => 'Novedades', 'icon' => '△', 'href' => '#novedades', 'active' => false],
-                    ['label' => 'Prestaciones', 'icon' => '◇', 'href' => '#prestaciones', 'active' => false],
-                    ['label' => 'Contabilización', 'icon' => '▥', 'href' => '#contabilizacion', 'active' => false],
-                    ['label' => 'Desprendibles', 'icon' => '▤', 'href' => '#desprendibles', 'active' => false],
                     ['label' => 'Historial', 'icon' => '◷', 'href' => '#historial', 'active' => false],
-                    ['label' => 'Configuración', 'icon' => '⚙', 'href' => '#configuracion', 'active' => false],
                 ];
+                if ($runs->isNotEmpty()) {
+                    array_splice($payrollModules, 2, 0, [
+                        ['label' => 'Contabilización', 'icon' => '▥', 'href' => '#contabilizacion', 'active' => false],
+                        ['label' => 'Desprendibles', 'icon' => '▤', 'href' => '#desprendibles', 'active' => false],
+                    ]);
+                }
             @endphp
             <nav class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8" aria-label="Submódulos de nómina">
                 @foreach ($payrollModules as $module)
@@ -43,6 +44,12 @@
 
             @if(session('success'))
                 <div class="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">{{ session('success') }}</div>
+            @endif
+            @if(session('error'))
+                <div role="alert" class="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{{ session('error') }}</div>
+            @endif
+            @if($errors->any())
+                <div role="alert" class="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{{ $errors->first() }}</div>
             @endif
 
             @if($selectedRun)
@@ -137,16 +144,19 @@
                 <div class="mt-5 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
                     @forelse($runs as $run)
                         <article class="rounded-xl border border-[#d7dfd8] bg-[#f8faf8] p-4">
+                            @php $isFirstRun = $loop->first; @endphp
                             <div class="flex justify-between gap-3">
                                 <span class="font-black text-[#192522]">{{ $run->period }}</span>
                                 <span class="text-xs font-bold text-[#227c70]">{{ ucfirst($run->status) }}</span>
                             </div>
                             <p class="mt-2 text-xs text-[#71807a]">Pago: {{ $run->payment_date->format('d/m/Y') }}</p>
                             <p class="mt-3 text-sm font-bold text-[#192522]">Neto: ${{ number_format($run->total_net, 2) }}</p>
-                            <a href="{{ route('payroll.index', ['preview' => $run->id]) }}" class="mt-2 inline-block text-xs font-bold text-[#227c70]">Vista previa</a>
-                            <a href="{{ route('payroll.show', $run) }}" class="mt-2 ml-3 inline-block text-xs font-bold text-[#227c70]">Ver nómina</a>
-                            <a href="{{ route('accounting.vouchers.index.typed', ['voucherType' => 'egreso']) }}" class="mt-2 ml-3 inline-block text-xs font-bold text-[#227c70]">Registrar pago de nómina</a>
-                            <a href="{{ route('accounting.vouchers.index.typed', ['voucherType' => 'seguridad_social']) }}" class="mt-2 ml-3 inline-block text-xs font-bold text-[#227c70]">Registrar pago de seguridad social</a>
+                            <div id="{{ $isFirstRun ? 'contabilizacion' : 'contabilizacion-'.$run->id }}" class="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+                                <a href="{{ route('payroll.index', ['preview' => $run->id]) }}" class="inline-block text-xs font-bold text-[#227c70]">Vista previa</a>
+                                <a href="{{ route('payroll.show', $run) }}" class="inline-block text-xs font-bold text-[#227c70]">Ver nómina</a>
+                                <a href="{{ route('accounting.vouchers.index.typed', ['voucherType' => 'egreso']) }}" class="inline-block text-xs font-bold text-[#227c70]">Registrar pago de nómina</a>
+                                <a href="{{ route('accounting.vouchers.index.typed', ['voucherType' => 'seguridad_social']) }}" class="inline-block text-xs font-bold text-[#227c70]">Registrar pago de seguridad social</a>
+                            </div>
                             @if($run->accounting_voucher_id)
                                 <a href="{{ route('accounting.vouchers.accounting', $run->accounting_voucher_id) }}" target="_blank" class="mt-2 ml-3 inline-block text-xs font-bold text-[#227c70]">Ver contabilización</a>
                             @else
@@ -155,17 +165,22 @@
                                     <button type="submit" class="text-xs font-bold text-[#b65338]">Contabilizar ahora</button>
                                 </form>
                             @endif
-                            @foreach($run->lines as $line)
-                                <div class="mt-3 flex items-center justify-between border-t border-[#d7dfd8] pt-3 text-xs">
-                                    <span>{{ $line->employee?->name }}</span>
-                                    @if($line->employee?->email)
-                                        <form method="POST" action="{{ route('payroll.email', $line) }}">
-                                            @csrf
-                                            <button class="font-bold text-[#227c70]">Enviar desprendible</button>
-                                        </form>
-                                    @endif
-                                </div>
-                            @endforeach
+                            <div id="{{ $isFirstRun ? 'desprendibles' : 'desprendibles-'.$run->id }}" class="mt-3 border-t border-[#d7dfd8] pt-2">
+                                <h3 class="text-[10px] font-bold uppercase text-[#71807a]">Desprendibles</h3>
+                                @foreach($run->lines as $line)
+                                    <div class="mt-2 flex items-center justify-between gap-3 text-xs">
+                                        <span>{{ $line->employee?->name }}</span>
+                                        @if($line->employee?->email)
+                                            <form method="POST" action="{{ route('payroll.email', $line) }}">
+                                                @csrf
+                                                <button class="font-bold text-[#227c70]">Enviar</button>
+                                            </form>
+                                        @else
+                                            <span class="text-red-600">Sin correo</span>
+                                        @endif
+                                    </div>
+                                @endforeach
+                            </div>
                         </article>
                     @empty
                         <p class="text-sm text-[#71807a]">Aún no hay nóminas calculadas.</p>
@@ -173,7 +188,6 @@
                 </div>
             </section>
 
-            <div class="sr-only" id="novedades">Novedades</div><div class="sr-only" id="prestaciones">Prestaciones</div><div class="sr-only" id="contabilizacion">Contabilización</div><div class="sr-only" id="desprendibles">Desprendibles</div><div class="sr-only" id="configuracion">Configuración</div>
         </div>
     </div>
     <x-voucher-modal />

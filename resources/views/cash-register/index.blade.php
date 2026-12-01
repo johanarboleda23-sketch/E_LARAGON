@@ -152,7 +152,7 @@
                         <div class="mt-4 overflow-x-auto rounded-xl border border-[#d7dfd8] bg-white">
                             <table class="w-full min-w-[600px] text-left text-xs">
                                 <thead class="bg-[#192522] uppercase tracking-wider text-white">
-                                    <tr><th class="p-3">Factura</th><th class="p-3">Cliente</th><th class="p-3">Forma de pago</th><th class="p-3 text-right">Valor</th></tr>
+                                    <tr><th class="p-3">Factura</th><th class="p-3">Cliente</th><th class="p-3">Forma de pago</th><th class="p-3 text-right">Valor</th><th class="p-3 text-right">Acción</th></tr>
                                 </thead>
                                 <tbody class="divide-y divide-[#e6ede8]">
                                     @foreach ($dailySaleMovements as $movement)
@@ -161,10 +161,35 @@
                                             <td class="p-3 text-[#364640]">{{ $movement->sale?->customer_name ?? '—' }}</td>
                                             <td class="p-3 text-[#364640]">{{ match ($movement->payment_method) { 'cash' => 'Efectivo', 'bank' => 'Banco', 'credit' => 'Crédito', default => $movement->payment_method } }}</td>
                                             <td class="p-3 text-right font-semibold text-[#192522]">${{ number_format((float) $movement->amount, 2) }}</td>
+                                            <td class="p-3 text-right">
+                                                <form method="POST" action="{{ route('cash-register.daily-sales.include', [$openSession, $movement]) }}" onsubmit="return confirm('¿Excluir esta factura del arqueo? El pago y su comprobante contable se conservarán.')">
+                                                    @csrf @method('PATCH')
+                                                    <input type="hidden" name="included" value="0">
+                                                    <button class="rounded border border-red-200 px-2 py-1 font-bold text-red-700">Quitar del arqueo</button>
+                                                </form>
+                                            </td>
                                         </tr>
                                     @endforeach
                                 </tbody>
                             </table>
+                        </div>
+                    @endif
+                    @if ($excludedDailySaleMovements->isNotEmpty())
+                        <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                            <h4 class="text-xs font-black text-amber-900">Facturas quitadas del arqueo</h4>
+                            <p class="mt-1 text-xs text-amber-800">Siguen registradas en ventas y contabilidad. Puedes volver a agregarlas a esta sesión.</p>
+                            <div class="mt-3 grid gap-2">
+                                @foreach ($excludedDailySaleMovements as $movement)
+                                    <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-white px-3 py-2 text-xs">
+                                        <span class="font-bold text-[#192522]">{{ $movement->sale?->invoice_number ?? 'Factura eliminada' }} · {{ $movement->sale?->customer_name ?? '—' }} · ${{ number_format((float) $movement->amount, 2) }}</span>
+                                        <form method="POST" action="{{ route('cash-register.daily-sales.include', [$openSession, $movement]) }}">
+                                            @csrf @method('PATCH')
+                                            <input type="hidden" name="included" value="1">
+                                            <button class="rounded bg-[#227c70] px-3 py-1.5 font-bold text-white">Volver a incluir</button>
+                                        </form>
+                                    </div>
+                                @endforeach
+                            </div>
                         </div>
                     @endif
                 </section>

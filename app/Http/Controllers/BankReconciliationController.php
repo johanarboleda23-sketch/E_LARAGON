@@ -59,6 +59,7 @@ class BankReconciliationController extends Controller
         $bankJournals = BankJournal::query()
             ->with(['paymentMethod.account'])
             ->where('active', true)
+            ->whereHas('paymentMethod', fn ($query) => $query->where('is_cash', false))
             ->orderBy('name')
             ->get();
         $postingAccounts = ChartOfAccount::query()->where('active', true)->where('allows_posting', true)->orderBy('code')->get();
@@ -101,15 +102,37 @@ class BankReconciliationController extends Controller
         ]);
     }
 
-    public function journals(): View
+    public function journals(Request $request): View
     {
+        $journals = BankJournal::query()->with('paymentMethod.account')->orderBy('name')->get();
+        $selectedJournal = $request->filled('journal')
+            ? $journals->firstWhere('id', $request->integer('journal'))
+            : null;
+        abort_if($request->filled('journal') && ! $selectedJournal, 404);
+        $accountIds = $journals->pluck('paymentMethod.chart_of_account_id')->filter()->unique();
+        $balances = AccountingVoucherLine::query()
+            ->whereIn('chart_of_account_id', $accountIds)
+            ->whereHas('voucher')
+            ->selectRaw('chart_of_account_id, COALESCE(SUM(debit), 0) - COALESCE(SUM(credit), 0) as balance')
+            ->groupBy('chart_of_account_id')
+            ->pluck('balance', 'chart_of_account_id');
+        $movements = $selectedJournal?->paymentMethod?->chart_of_account_id
+            ? AccountingVoucherLine::query()
+                ->where('chart_of_account_id', $selectedJournal->paymentMethod->chart_of_account_id)
+                ->whereHas('voucher')
+                ->with('voucher')
+                ->latest('id')
+                ->paginate(25)
+                ->withQueryString()
+            : null;
+
         return view('bank-reconciliation.index', [
             'section' => 'journals',
-            'bankAccounts' => $this->bankAccounts(),
-            'bankJournals' => BankJournal::query()
-                ->with(['paymentMethod.account'])
-                ->orderBy('name')
-                ->get(),
+            'bankAccounts' => $this->journalAccounts(),
+            'bankJournals' => $journals,
+            'journalBalances' => $balances,
+            'selectedJournal' => $selectedJournal,
+            'journalMovements' => $movements,
         ]);
     }
 
@@ -125,7 +148,8 @@ class BankReconciliationController extends Controller
                 Rule::unique('bank_journals', 'payment_method_id')->where('company_id', $companyId),
             ],
         ]);
-        $paymentMethod = $this->bankAccountOrFail((int) $data['payment_method_id']);
+        $paymentMethod = $this->journalAccounts()->firstWhere('id', (int) $data['payment_method_id']);
+        abort_unless($paymentMethod, 422, 'Selecciona una forma de pago con cuenta de caja o bancos.');
         $bankAccount = $paymentMethod->account;
         if (! $bankAccount || ! $bankAccount->active || ! $bankAccount->allows_posting || ! str_starts_with($bankAccount->code, '11')) {
             return back()->withErrors([
@@ -140,7 +164,7 @@ class BankReconciliationController extends Controller
             'active' => true,
         ]);
 
-        return redirect()->route('bank-reconciliation.journals')->with('success', 'Diario bancario creado.');
+        return redirect()->route('bank-reconciliation.journals')->with('success', 'Diario creado.');
     }
 
     public function balances(Request $request): View
@@ -1002,6 +1026,15 @@ class BankReconciliationController extends Controller
             ->get();
     }
 
+    private function journalAccounts(): Collection
+    {
+        return PaymentMethod::query()
+            ->with('account')
+            ->whereHas('account', fn ($query) => $query->where('active', true)->where('allows_posting', true)->where('code', 'like', '11%'))
+            ->orderBy('name')
+            ->get();
+    }
+
     private function bankAccountOrFail(int $paymentMethodId): PaymentMethod
     {
         $paymentMethod = $this->bankAccounts()->firstWhere('id', $paymentMethodId);
@@ -1014,7 +1047,7 @@ class BankReconciliationController extends Controller
     {
         $account = $paymentMethod?->account;
         abort_unless(
-            $account && $account->active && $account->allows_posting && str_starts_with($account->code, '11'),
+            $paymentMethod && ! $paymentMethod->is_cash && $account && $account->active && $account->allows_posting && str_starts_with($account->code, '11'),
             422,
             'El diario debe estar asociado a una cuenta PUC auxiliar activa del grupo 11.',
         );

@@ -12,6 +12,11 @@ class CashRegisterMovement extends Model
 
     protected $guarded = [];
 
+    protected function casts(): array
+    {
+        return ['is_included' => 'boolean'];
+    }
+
     public function session(): BelongsTo
     {
         return $this->belongsTo(CashRegisterSession::class, 'cash_register_session_id');

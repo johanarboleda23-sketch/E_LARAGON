@@ -162,13 +162,12 @@ class RetentionCertificateController extends Controller
 
     private function hasDeliveryMailer(): bool
     {
-        if (app()->environment('testing')) {
-            return true;
-        }
-
         $mailer = config('mail.default');
         $transport = config('mail.mailers.'.$mailer.'.transport');
-        if (in_array($transport, ['log', 'array', null], true)) {
+        if ($transport === 'array') {
+            return app()->environment('testing');
+        }
+        if (in_array($transport, ['log', null], true)) {
             return false;
         }
         if ($transport === 'failover') {

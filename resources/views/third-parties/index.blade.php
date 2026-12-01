@@ -79,32 +79,41 @@
 
             <section class="rounded-xl bg-white p-5 shadow-sm">
                 <h3 class="mb-4 font-bold">Nuevo contrato de empleado</h3>
-                <form method="POST" action="{{ route('employee-contracts.store') }}" class="grid gap-2 sm:grid-cols-2">
+                <div class="mb-4 rounded-lg border border-[#d7dfd8] bg-[#f8faf8] p-3">
+                    <label for="employee-document-lookup" class="mb-2 block text-xs font-bold text-[#52635b]">Buscar empleado por cédula registrada</label>
+                    <div class="flex flex-wrap gap-2">
+                        <input id="employee-document-lookup" inputmode="numeric" autocomplete="off" placeholder="Número de cédula" class="min-w-0 flex-1 rounded border-gray-300 text-sm">
+                        <button id="employee-document-lookup-button" type="button" class="rounded bg-[#227c70] px-3 py-2 text-xs font-bold text-white" data-url="{{ route('third-parties.lookup-employee') }}">Buscar</button>
+                    </div>
+                    <p id="employee-document-feedback" class="mt-2 text-xs text-[#71807a]" aria-live="polite">Al encontrarla, se selecciona al empleado y se completan los datos de su contrato activo.</p>
+                    <div id="employee-document-summary" class="mt-2 hidden rounded bg-white p-2 text-xs text-[#52635b]"></div>
+                </div>
+                <form id="employee-contract-form" method="POST" action="{{ route('employee-contracts.store') }}" class="grid gap-2 sm:grid-cols-2">
                     @csrf
-                    <select name="third_party_id" required class="rounded border-gray-300 text-sm">
+                    <select id="contract-employee-select" name="third_party_id" required class="rounded border-gray-300 text-sm">
                         <option value="">Seleccione empleado</option>
                         @foreach ($employees as $employee)
-                            <option value="{{ $employee->id }}">{{ $employee->name }}</option>
+                            <option value="{{ $employee->id }}" data-document="{{ $employee->document }}">{{ $employee->name }}{{ $employee->document ? ' · '.$employee->document : '' }}</option>
                         @endforeach
                     </select>
-                    <select name="contract_type" class="rounded border-gray-300 text-sm">
+                    <select id="contract-type" name="contract_type" class="rounded border-gray-300 text-sm">
                         <option value="indefinido">Indefinido</option>
                         <option value="fijo">Término fijo</option>
                         <option value="obra_labor">Obra o labor</option>
                     </select>
                     <input name="start_date" type="date" required class="rounded border-gray-300 text-sm">
                     <input name="end_date" type="date" class="rounded border-gray-300 text-sm">
-                    <input name="salary" type="number" min="0" step="0.01" required placeholder="Salario mensual" class="rounded border-gray-300 text-sm">
-                    <input name="eps_name" placeholder="EPS" class="rounded border-gray-300 text-sm">
-                    <input name="afp_name" placeholder="Fondo de pensión (AFP)" class="rounded border-gray-300 text-sm">
-                    <select name="arl_risk_class" required class="rounded border-gray-300 text-sm">
+                    <input id="contract-salary" name="salary" type="number" min="0" step="0.01" required placeholder="Salario mensual" class="rounded border-gray-300 text-sm">
+                    <input id="contract-eps" name="eps_name" placeholder="EPS" class="rounded border-gray-300 text-sm">
+                    <input id="contract-afp" name="afp_name" placeholder="Fondo de pensión (AFP)" class="rounded border-gray-300 text-sm">
+                    <select id="contract-arl-risk" name="arl_risk_class" required class="rounded border-gray-300 text-sm">
                         <option value="1">ARL Clase I</option>
                         <option value="2">ARL Clase II</option>
                         <option value="3">ARL Clase III</option>
                         <option value="4">ARL Clase IV</option>
                         <option value="5">ARL Clase V</option>
                     </select>
-                    <input name="compensation_fund_name" placeholder="Caja de compensación" class="rounded border-gray-300 text-sm">
+                    <input id="contract-compensation-fund" name="compensation_fund_name" placeholder="Caja de compensación" class="rounded border-gray-300 text-sm">
                     <button class="rounded bg-violet-600 px-3 py-2 text-sm font-bold text-white sm:col-span-2">Crear contrato</button>
                 </form>
             </section>
@@ -277,6 +286,56 @@
             documentInput.addEventListener('input', updateVerificationDigit);
             typeInput.addEventListener('change', updateVerificationDigit);
             updateVerificationDigit();
+        });
+
+        const employeeLookupButton = document.getElementById('employee-document-lookup-button');
+        employeeLookupButton?.addEventListener('click', async () => {
+            const documentInput = document.getElementById('employee-document-lookup');
+            const feedback = document.getElementById('employee-document-feedback');
+            const summary = document.getElementById('employee-document-summary');
+            const documentNumber = documentInput.value.trim();
+
+            if (!documentNumber) {
+                feedback.textContent = 'Escribe el número de cédula del empleado.';
+                feedback.className = 'mt-2 text-xs font-semibold text-red-700';
+                documentInput.focus();
+                return;
+            }
+
+            employeeLookupButton.disabled = true;
+            employeeLookupButton.textContent = 'Buscando…';
+            feedback.textContent = 'Consultando empleados registrados…';
+            feedback.className = 'mt-2 text-xs text-[#71807a]';
+            summary.classList.add('hidden');
+
+            try {
+                const url = new URL(employeeLookupButton.dataset.url, window.location.origin);
+                url.searchParams.set('document', documentNumber);
+                const response = await fetch(url, { headers: { Accept: 'application/json' } });
+                const result = await response.json();
+                if (!response.ok || !result.found) {
+                    throw new Error(result.message || 'No encontramos un empleado registrado con esa cédula.');
+                }
+
+                const employee = result.employee;
+                document.getElementById('contract-employee-select').value = employee.id;
+                document.getElementById('contract-salary').value = employee.salary ?? '';
+                document.getElementById('contract-type').value = employee.contract_type ?? 'indefinido';
+                document.getElementById('contract-eps').value = employee.eps_name ?? '';
+                document.getElementById('contract-afp').value = employee.afp_name ?? '';
+                document.getElementById('contract-compensation-fund').value = employee.compensation_fund_name ?? '';
+                document.getElementById('contract-arl-risk').value = employee.arl_risk_class ?? '1';
+                summary.textContent = `${employee.name} · C.C. ${employee.document || documentNumber}${employee.email ? ` · ${employee.email}` : ''}${employee.salary ? ` · Salario registrado: $${Number(employee.salary).toLocaleString('es-CO')}` : ''}`;
+                summary.classList.remove('hidden');
+                feedback.textContent = employee.salary ? 'Empleado encontrado. Completamos el contrato vigente; verifica salario, fechas y afiliaciones antes de guardar.' : 'Empleado encontrado. No tiene contrato activo; completa salario, fechas y afiliaciones antes de guardar.';
+                feedback.className = 'mt-2 text-xs font-semibold text-emerald-700';
+            } catch (error) {
+                feedback.textContent = error instanceof Error ? error.message : 'No se pudo consultar el empleado.';
+                feedback.className = 'mt-2 text-xs font-semibold text-red-700';
+            } finally {
+                employeeLookupButton.disabled = false;
+                employeeLookupButton.textContent = 'Buscar';
+            }
         });
 
         document.addEventListener('click', async (event) => {

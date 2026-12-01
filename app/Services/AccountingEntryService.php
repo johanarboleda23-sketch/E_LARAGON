@@ -421,6 +421,8 @@ class AccountingEntryService
                 'detail' => $line['detail'] ?? null,
                 'debit' => $debit,
                 'credit' => $credit,
+                'source_type' => $line['source_type'] ?? null,
+                'source_id' => isset($line['source_id']) ? (int) $line['source_id'] : null,
             ];
         });
 

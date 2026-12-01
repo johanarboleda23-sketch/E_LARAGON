@@ -199,6 +199,36 @@ class CashRegisterControllerTest extends TestCase
             ->assertSeeText('Efectivo');
     }
 
+    public function test_daily_sale_can_be_removed_from_and_restored_to_the_open_cash_session(): void
+    {
+        $company = $this->authenticateWithCompany();
+        $cashAccount = $this->createAccount('1105', 'Caja', $company);
+        $this->createAccount('1305', 'Clientes', $company);
+        $paymentMethod = $this->createPaymentMethod($company, 'Efectivo', $cashAccount, true);
+        $sale = $this->createSale('POS-TOGGLE-001', 250);
+        $sale->update(['payment_method_id' => $paymentMethod->id]);
+        $session = $this->openSession(1000);
+        $payload = ['sale_date' => now()->toDateString()];
+
+        $this->post(route('cash-register.daily-sales.import', $session), $payload)->assertRedirect();
+        $movement = CashRegisterMovement::query()->where('sale_id', $sale->id)->firstOrFail();
+        $this->assertSame(1250.0, (float) $session->fresh()->expected_cash);
+
+        $this->patch(route('cash-register.daily-sales.include', [$session, $movement]), ['included' => 0])->assertRedirect();
+        $this->assertFalse($movement->fresh()->is_included);
+        $this->assertSame(1000.0, (float) $session->fresh()->expected_cash);
+        $this->get(route('cash-register.index'))->assertOk()->assertSeeText('Facturas quitadas del arqueo')->assertSeeText('POS-TOGGLE-001');
+
+        $this->post(route('cash-register.daily-sales.import', $session), $payload)->assertRedirect();
+        $this->assertDatabaseCount('cash_register_movements', 1);
+        $this->assertDatabaseCount('payments', 1);
+        $this->assertSame(1000.0, (float) $session->fresh()->expected_cash);
+
+        $this->patch(route('cash-register.daily-sales.include', [$session, $movement]), ['included' => 1])->assertRedirect();
+        $this->assertTrue($movement->fresh()->is_included);
+        $this->assertSame(1250.0, (float) $session->fresh()->expected_cash);
+    }
+
     public function test_daily_sales_import_keeps_bank_and_credit_sales_out_of_expected_cash(): void
     {
         $company = $this->authenticateWithCompany();

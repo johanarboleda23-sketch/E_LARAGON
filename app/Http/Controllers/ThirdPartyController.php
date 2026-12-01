@@ -62,6 +62,51 @@ class ThirdPartyController extends Controller
         ]);
     }
 
+    public function lookupEmployeeByDocument(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'document' => ['required', 'string', 'min:5', 'max:30'],
+        ]);
+        $document = preg_replace('/[^\pL\pN]/u', '', $data['document']);
+        $employee = ThirdParty::query()
+            ->where('is_employee', true)
+            ->where('active', true)
+            ->whereRaw("REPLACE(REPLACE(REPLACE(document, '.', ''), '-', ''), ' ', '') = ?", [$document])
+            ->with(['contracts' => fn ($query) => $query
+                ->where('active', true)
+                ->whereDate('start_date', '<=', now()->toDateString())
+                ->where(function ($query): void {
+                    $query->whereNull('end_date')->orWhereDate('end_date', '>=', now()->toDateString());
+                })
+                ->latest('start_date')])
+            ->first();
+
+        if (! $employee) {
+            return response()->json(['found' => false, 'message' => 'No encontramos un empleado registrado con esa cédula.'], 404);
+        }
+
+        $contract = $employee->contracts->first();
+
+        return response()->json([
+            'found' => true,
+            'employee' => [
+                'id' => $employee->id,
+                'name' => $employee->name,
+                'document' => $employee->document,
+                'email' => $employee->email,
+                'phone' => $employee->phone,
+                'salary' => $contract?->salary,
+                'contract_type' => $contract?->contract_type,
+                'start_date' => $contract?->start_date?->toDateString(),
+                'end_date' => $contract?->end_date?->toDateString(),
+                'eps_name' => $contract?->eps_name,
+                'afp_name' => $contract?->afp_name,
+                'compensation_fund_name' => $contract?->compensation_fund_name,
+                'arl_risk_class' => $contract?->arl_risk_class,
+            ],
+        ]);
+    }
+
     public function store(Request $request)
     {
         $data = $request->validate([

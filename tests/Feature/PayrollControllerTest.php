@@ -65,6 +65,59 @@ class PayrollControllerTest extends TestCase
             ->assertSee('Registrar pago de seguridad social');
     }
 
+    public function test_payroll_navigation_only_shows_sections_that_exist(): void
+    {
+        $this->authenticateWithCompany();
+        $this->get(route('payroll.index'))
+            ->assertOk()
+            ->assertSee('href="#liquidacion"', false)
+            ->assertSee('href="#seguridad-social"', false)
+            ->assertSee('href="#historial"', false)
+            ->assertDontSee('href="#contabilizacion"', false)
+            ->assertDontSee('href="#desprendibles"', false);
+
+        $employee = $this->createEmployee();
+        $this->createContract($employee, riskClass: 1);
+        $this->post(route('payroll.calculate'), [
+            'period' => '2026-10',
+            'payment_date' => '2026-10-31',
+            'employees' => [['third_party_id' => $employee->id, 'salary' => 1500000]],
+        ])->assertSessionHasNoErrors();
+
+        $this->get(route('payroll.index'))
+            ->assertOk()
+            ->assertSee('href="#contabilizacion"', false)
+            ->assertSee('href="#desprendibles"', false);
+    }
+
+    public function test_social_security_payment_button_opens_a_typed_voucher_form(): void
+    {
+        $this->authenticateWithCompany();
+
+        $this->get(route('accounting.vouchers.index.typed', ['voucherType' => 'seguridad_social']))
+            ->assertOk()
+            ->assertSeeText('Pago de seguridad social')
+            ->assertSee(route('accounting.vouchers.store.typed', ['voucherType' => 'seguridad_social']));
+    }
+
+    public function test_payroll_button_shows_a_clear_error_when_email_is_only_logged(): void
+    {
+        $this->authenticateWithCompany();
+        $employee = $this->createEmployee();
+        $this->createContract($employee, riskClass: 1);
+        $this->post(route('payroll.calculate'), [
+            'period' => '2026-10',
+            'payment_date' => '2026-10-31',
+            'employees' => [['third_party_id' => $employee->id, 'salary' => 1500000]],
+        ])->assertSessionHasNoErrors();
+        $line = PayrollLine::query()->firstOrFail();
+        config(['mail.default' => 'log', 'mail.mailers.log.transport' => 'log']);
+
+        $this->from(route('payroll.index'))->post(route('payroll.email', $line))
+            ->assertRedirect(route('payroll.index'))
+            ->assertSessionHas('error', 'El correo no está configurado para realizar envíos reales. Configura el servicio de correo en Laravel Cloud.');
+    }
+
     public function test_calculate_derives_arl_and_parafiscals_from_the_employee_contract(): void
     {
         $this->authenticateWithCompany();

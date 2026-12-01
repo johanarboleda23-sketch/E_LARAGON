@@ -269,7 +269,7 @@ class BankReconciliationTest extends TestCase
 
         $this->get(route('bank-reconciliation.journals'))
             ->assertOk()
-            ->assertSee('Crear diario bancario')
+            ->assertSee('Crear diario')
             ->assertSee('Diarios configurados');
         $this->from(route('bank-reconciliation.journals'))
             ->post(route('bank-reconciliation.journals.store'), [
@@ -1129,6 +1129,27 @@ class BankReconciliationTest extends TestCase
 
         $this->assertSame('pending', $statement->fresh()->status);
         $this->assertDatabaseCount('accounting_vouchers', 0);
+    }
+
+    public function test_cash_journal_shows_its_sign_and_links_each_movement_to_its_voucher(): void
+    {
+        $company = Company::factory()->create();
+        $cashAccount = $this->createBankAccount($company);
+        $cashAccount->update(['name' => 'Caja general', 'bank_name' => null, 'account_number' => null, 'is_cash' => true]);
+        $user = User::factory()->create();
+        $user->companies()->attach($company->id, ['role' => 'admin']);
+        $this->actingAs($user)->withSession(['company_id' => $company->id]);
+        $this->post(route('bank-reconciliation.journals.store'), ['name' => 'Diario de caja', 'payment_method_id' => $cashAccount->id])->assertSessionHasNoErrors();
+        $journal = BankJournal::query()->firstOrFail();
+        $voucher = AccountingVoucher::create(['company_id' => $company->id, 'consecutive' => 'EG-CAJA-001', 'voucher_type' => 'egreso', 'voucher_date' => '2026-11-20', 'total_debit' => 80, 'total_credit' => 80]);
+        $voucher->lines()->create(['company_id' => $company->id, 'chart_of_account_id' => $cashAccount->chart_of_account_id, 'detail' => 'Salida', 'debit' => 0, 'credit' => 80]);
+
+        $this->get(route('bank-reconciliation.journals', ['journal' => $journal->id]))
+            ->assertOk()
+            ->assertSee('Negativo')
+            ->assertSee('EG-CAJA-001')
+            ->assertSee(route('accounting.vouchers.accounting', $voucher), false);
+        $this->get(route('bank-reconciliation.journals', ['journal' => 999999]))->assertNotFound();
     }
 
     private function createBankAccount(Company $company): PaymentMethod

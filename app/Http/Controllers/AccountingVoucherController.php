@@ -3,11 +3,15 @@
 namespace App\Http\Controllers;
 
 use App\Models\AccountingVoucher;
+use App\Models\AccountingVoucherLine;
 use App\Models\BankStatement;
+use App\Models\CashRegisterMovement;
 use App\Models\ChartOfAccount;
 use App\Models\CommercialDocument;
 use App\Models\Company;
 use App\Models\Payment;
+use App\Models\PaymentMethod;
+use App\Models\PayrollLine;
 use App\Models\Purchase;
 use App\Models\Sale;
 use App\Models\SupportDocument;
@@ -16,6 +20,7 @@ use App\Services\AccountingEntryService;
 use App\Services\AccountingPeriodService;
 use App\Support\SpreadsheetReader;
 use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -123,11 +128,167 @@ class AccountingVoucherController extends Controller
             ->get();
         $customers = ThirdParty::where('is_customer', true)->where('active', true)->orderBy('name')->get();
         $suppliers = ThirdParty::where('is_supplier', true)->where('active', true)->orderBy('name')->get();
+            $employees = ThirdParty::where('is_employee', true)->where('active', true)->orderBy('name')->get();
         $voucherType = $fixedVoucherType;
         $voucherTypeLabel = $fixedVoucherType ? (self::VOUCHER_TYPES[$fixedVoucherType] ?? $fixedVoucherType) : null;
         $nextConsecutive = $fixedVoucherType ? self::nextInternalConsecutive($fixedVoucherType) : null;
+        $taxOptions = $this->taxRateOptions();
 
-        return view('accounting.vouchers.index', compact('accounts', 'vouchers', 'customers', 'suppliers', 'commercialDocument', 'voucherPrefill', 'voucherType', 'voucherTypeLabel', 'nextConsecutive', 'selectedVoucher'));
+        return view('accounting.vouchers.index', compact('accounts', 'vouchers', 'customers', 'suppliers', 'employees', 'commercialDocument', 'voucherPrefill', 'voucherType', 'voucherTypeLabel', 'nextConsecutive', 'selectedVoucher', 'taxOptions'));
+    }
+
+    /**
+     * @return array{retefuente_purchase: list<array{label: string, rate: float}>, retefuente_sale: list<array{label: string, rate: float}>, reteiva: list<array{label: string, rate: float}>, ica: list<array{label: string, rate: float}>}
+     */
+    private function taxRateOptions(): array
+    {
+        $toOptions = fn (array $concepts): array => collect($concepts)
+            ->reject(fn (array $concept, string $key): bool => $key === 'none' || $key === 'vat' || (float) $concept['rate'] <= 0)
+            ->map(fn (array $concept): array => ['label' => $concept['label'], 'rate' => round((float) $concept['rate'] * 100, 4)])
+            ->values()
+            ->all();
+        $icaPerThousand = (float) (Company::query()->whereKey(session('company_id'))->value('ica_rate_per_thousand') ?? 0);
+
+        return [
+            'retefuente_purchase' => $toOptions(config('colombia_withholdings.concepts', [])),
+            'retefuente_sale' => $toOptions(config('colombia_withholdings.sales_concepts', [])),
+            'reteiva' => [['label' => 'Retención de IVA (15% del IVA)', 'rate' => 15.0]],
+            'ica' => $icaPerThousand > 0
+                ? [['label' => 'ICA tarifa de la empresa ('.rtrim(rtrim(number_format($icaPerThousand, 2, '.', ''), '0'), '.').' por mil)', 'rate' => round($icaPerThousand / 10, 4)]]
+                : [],
+        ];
+    }
+
+    public function openBalances(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'chart_of_account_id' => ['required', 'integer', Rule::exists('chart_of_accounts', 'id')->where('company_id', (int) session('company_id'))],
+            'third_party' => ['nullable', 'string', 'max:255'],
+            'voucher_type' => ['nullable', Rule::in(array_keys(self::VOUCHER_TYPES))],
+        ]);
+        $account = ChartOfAccount::query()->findOrFail($data['chart_of_account_id']);
+        $thirdParty = filled($data['third_party'] ?? null) ? ThirdParty::query()->where('name', $data['third_party'])->first() : null;
+        abort_if(filled($data['third_party'] ?? null) && ! $thirdParty, 404, 'El tercero no pertenece a la empresa activa.');
+
+        $code = (string) $account->code;
+        $voucherType = $data['voucher_type'] ?? 'ajuste_contable';
+        $money = fn (float $amount): string => number_format($amount, 2, ',', '.');
+        $rows = collect();
+
+        if (str_starts_with($code, '1305') && $voucherType === 'recibo_caja' && (! $thirdParty || $thirdParty->is_customer)) {
+            $rows = Sale::query()
+                ->when($thirdParty, fn ($query) => $query->where('customer_name', $thirdParty->name))
+                ->with(['payments', 'creditNotes', 'debitNotes'])
+                ->orderBy('sale_date')
+                ->orderBy('id')
+                ->get()
+                ->map(function (Sale $sale) use ($money): ?array {
+                    $balance = $sale->balanceDue((float) $sale->total);
+
+                    return $balance <= 0 ? null : [
+                        'source' => 'sale',
+                        'source_id' => $sale->id,
+                        'third_party' => $sale->customer_name,
+                        'label' => $sale->invoice_number.' · '.$sale->customer_name.' · '.$sale->sale_date->format('d/m/Y').' · Saldo $'.$money($balance),
+                        'detail' => 'Aplicación a factura '.$sale->invoice_number,
+                        'amount' => $balance,
+                        'side' => 'credit',
+                    ];
+                })->filter()->values();
+        } elseif (in_array(substr($code, 0, 4), ['2205', '2335'], true) && $voucherType === 'egreso' && (! $thirdParty || $thirdParty->is_supplier)) {
+            $purchaseRows = Purchase::query()
+                ->when($thirdParty, fn ($query) => $query->where('provider', $thirdParty->name))
+                ->with(['payments', 'adjustmentNotes'])
+                ->orderBy('purchase_date')
+                ->orderBy('id')
+                ->get()
+                ->map(function (Purchase $purchase) use ($money): ?array {
+                    $balance = $purchase->balanceDue((float) $purchase->total_pagar);
+
+                    return $balance <= 0 ? null : [
+                        'source' => 'purchase',
+                        'source_id' => $purchase->id,
+                        'third_party' => $purchase->provider,
+                        'label' => $purchase->invoice_number.' · '.$purchase->provider.' · '.$purchase->purchase_date->format('d/m/Y').' · Saldo $'.$money($balance),
+                        'detail' => 'Aplicación a factura de compra '.$purchase->invoice_number,
+                        'amount' => $balance,
+                        'side' => 'debit',
+                    ];
+                })->filter();
+            $supportRows = SupportDocument::query()
+                ->when($thirdParty, fn ($query) => $query->where('third_party_id', $thirdParty->id))
+                ->with(['payments', 'supplier'])
+                ->orderBy('document_date')
+                ->orderBy('id')
+                ->get()
+                ->map(function (SupportDocument $document) use ($money): ?array {
+                    $balance = $document->balanceDue((float) $document->total);
+
+                    return $balance <= 0 ? null : [
+                        'source' => 'support_document',
+                        'source_id' => $document->id,
+                        'third_party' => $document->supplier?->name,
+                        'label' => $document->consecutive.' · '.$document->supplier?->name.' · '.$document->document_date->format('d/m/Y').' · Saldo $'.$money($balance),
+                        'detail' => 'Aplicación a documento soporte '.$document->consecutive,
+                        'amount' => $balance,
+                        'side' => 'debit',
+                    ];
+                })->filter();
+            $rows = $purchaseRows->concat($supportRows)->values();
+        } elseif (str_starts_with($code, '2505') && $voucherType === 'egreso' && (! $thirdParty || $thirdParty->is_employee)) {
+            $payrollLines = PayrollLine::query()
+                ->when($thirdParty, fn ($query) => $query->where('third_party_id', $thirdParty->id))
+                ->whereHas('payrollRun', fn ($query) => $query->whereNotNull('accounting_voucher_id'))
+                ->with(['payrollRun', 'employee'])
+                ->orderBy('id')
+                ->get();
+            $paidByEmployee = AccountingVoucherLine::query()
+                ->where('chart_of_account_id', $account->id)
+                ->whereHas('voucher', fn ($query) => $query->where('voucher_type', 'egreso')->whereNotNull('third_party'))
+                ->with('voucher:id,third_party')
+                ->get()
+                ->groupBy(fn (AccountingVoucherLine $line) => $line->voucher->third_party)
+                ->map(fn ($lines) => (float) $lines->sum('debit') - (float) $lines->sum('credit'));
+
+            $rows = $payrollLines->map(function (PayrollLine $line) use (&$paidByEmployee, $money): ?array {
+                $name = $line->employee?->name;
+                $paid = (float) ($paidByEmployee[$name] ?? 0);
+                $deduction = min((float) $line->net_pay, max(0, $paid));
+                $paidByEmployee[$name] = $paid - $deduction;
+                $balance = round((float) $line->net_pay - $deduction, 2);
+
+                return $balance <= 0 ? null : [
+                    'source' => 'payroll_line',
+                    'source_id' => $line->id,
+                    'third_party' => $name,
+                    'label' => 'Nómina '.$line->payrollRun->period.' · '.$name.' · Saldo $'.$money($balance),
+                    'detail' => 'Pago de nómina '.$line->payrollRun->period.' · '.$name,
+                    'amount' => $balance,
+                    'side' => 'debit',
+                ];
+            })->filter()->values();
+        } elseif ($thirdParty) {
+            $isDebitNature = in_array($account->nature, ['debit', 'debito'], true);
+            $balance = (float) AccountingVoucherLine::query()
+                ->where('chart_of_account_id', $account->id)
+                ->whereHas('voucher', fn ($query) => $query->where('third_party', $thirdParty->name))
+                ->selectRaw('COALESCE(SUM(debit), 0) - COALESCE(SUM(credit), 0) as balance')
+                ->value('balance');
+            $normalBalance = $isDebitNature ? $balance : -$balance;
+            if (abs($normalBalance) >= 0.01) {
+                $rows->push([
+                    'source' => 'ledger',
+                    'source_id' => null,
+                    'third_party' => $thirdParty->name,
+                    'label' => ($normalBalance > 0 ? 'Saldo pendiente' : 'Saldo a favor').' · '.$account->code.' · $'.$money(abs($normalBalance)),
+                    'detail' => 'Saldo contable '.$account->code.' · '.$thirdParty->name,
+                    'amount' => abs($normalBalance),
+                    'side' => $normalBalance > 0 ? ($isDebitNature ? 'credit' : 'debit') : ($isDebitNature ? 'debit' : 'credit'),
+                ]);
+            }
+        }
+
+        return response()->json(['data' => $rows]);
     }
 
     public function store(Request $request)
@@ -154,7 +315,16 @@ class AccountingVoucherController extends Controller
             'lines.*.detail' => 'nullable|string|max:255',
             'lines.*.debit' => 'nullable|numeric|min:0',
             'lines.*.credit' => 'nullable|numeric|min:0',
+            'lines.*.source_type' => ['nullable', Rule::in(['sale', 'purchase', 'support_document', 'payroll_line'])],
+            'lines.*.source_id' => ['nullable', 'integer', 'required_with:lines.*.source_type'],
         ]);
+        foreach ($data['lines'] as $index => $line) {
+            if (filled($line['source_type'] ?? null) !== filled($line['source_id'] ?? null)) {
+                throw ValidationException::withMessages([
+                    'lines.'.$index.'.source_id' => 'El documento origen debe estar completo.',
+                ]);
+            }
+        }
         $module = $this->periodModule($data['voucher_type']);
         if ($module) {
             $this->periodService->assertWritable($module, $data['voucher_date']);
@@ -191,11 +361,103 @@ class AccountingVoucherController extends Controller
 
         }
 
-        $voucher = $this->accountingEntryService->post($data, $lines, $commercialDocument);
+        $voucher = DB::transaction(function () use ($data, $lines, $commercialDocument): AccountingVoucher {
+            $voucher = $this->accountingEntryService->post($data, $lines, $commercialDocument);
+            $this->applyVoucherLineSources($voucher, $lines, $data['voucher_type']);
+
+            return $voucher;
+        });
 
         return $commercialDocument
             ? redirect()->route('accounting.vouchers.index', ['preview' => $voucher->id])->with('success', 'Nota contabilizada correctamente.')
             : back()->with('success', 'Comprobante contable guardado correctamente.')->with('preview_voucher_id', $voucher->id);
+    }
+
+    private function applyVoucherLineSources(AccountingVoucher $voucher, $lines, string $voucherType): void
+    {
+        $voucher->loadMissing('lines.account');
+        $appliedPayrollLines = [];
+        foreach ($lines as $line) {
+            $sourceType = $line['source_type'] ?? null;
+            $sourceId = $line['source_id'] ?? null;
+            if (! $sourceType || ! $sourceId) {
+                continue;
+            }
+
+            $account = ChartOfAccount::query()->findOrFail($line['chart_of_account_id']);
+            $debit = round((float) ($line['debit'] ?? 0), 2);
+            $credit = round((float) ($line['credit'] ?? 0), 2);
+            $amount = 0.0;
+            $payable = null;
+
+            if ($sourceType === 'sale') {
+                abort_unless($voucherType === 'recibo_caja' && str_starts_with($account->code, '1305') && $credit > 0, 422, 'Una factura de cliente debe aplicarse con crédito a cartera desde un recibo de caja.');
+                $payable = Sale::query()->lockForUpdate()->findOrFail($sourceId);
+                $amount = $credit;
+            } elseif (in_array($sourceType, ['purchase', 'support_document'], true)) {
+                abort_unless($voucherType === 'egreso' && in_array(substr($account->code, 0, 4), ['2205', '2335'], true) && $debit > 0, 422, 'Una deuda de proveedor debe aplicarse con débito a proveedores desde un egreso.');
+                $payable = $sourceType === 'purchase'
+                    ? Purchase::query()->lockForUpdate()->findOrFail($sourceId)
+                    : SupportDocument::query()->lockForUpdate()->findOrFail($sourceId);
+                $amount = $debit;
+            } elseif ($sourceType === 'payroll_line') {
+                abort_unless($voucherType === 'egreso' && str_starts_with($account->code, '2505') && $debit > 0, 422, 'El pago a empleado debe debitar la cuenta de salarios por pagar desde un egreso.');
+                $payrollLine = PayrollLine::query()->with('payrollRun')->lockForUpdate()->findOrFail($sourceId);
+                abort_unless($payrollLine->payrollRun?->accounting_voucher_id, 422, 'La nómina debe estar contabilizada antes de registrar su pago.');
+                $employee = $payrollLine->employee;
+                abort_unless($employee, 404);
+                $employeeLines = PayrollLine::query()
+                    ->where('third_party_id', $payrollLine->third_party_id)
+                    ->whereHas('payrollRun', fn ($query) => $query->whereNotNull('accounting_voucher_id'))
+                    ->orderBy('payroll_run_id')
+                    ->orderBy('id')
+                    ->get();
+                $paid = (float) AccountingVoucherLine::query()
+                    ->where('chart_of_account_id', $account->id)
+                    ->whereHas('voucher', fn ($query) => $query->where('third_party', $employee->name)->where('voucher_type', 'egreso')->whereKeyNot($voucher->id))
+                    ->selectRaw('COALESCE(SUM(debit), 0) - COALESCE(SUM(credit), 0) as balance')
+                    ->value('balance');
+                $priorPayrollPayables = $employeeLines->takeWhile(fn (PayrollLine $candidate): bool => $candidate->id !== $payrollLine->id)->sum('net_pay');
+                $paidForThisLine = max(0, (float) $paid - (float) $priorPayrollPayables);
+                $alreadyAppliedInVoucher = $appliedPayrollLines[$payrollLine->id] ?? 0;
+                $available = max(0, round((float) $payrollLine->net_pay - $paidForThisLine - $alreadyAppliedInVoucher, 2));
+                abort_if($debit > $available, 422, 'El pago supera el saldo pendiente de esta línea de nómina.');
+                $appliedPayrollLines[$payrollLine->id] = $alreadyAppliedInVoucher + $debit;
+                $amount = $debit;
+                $detail = trim((string) ($line['detail'] ?? ''));
+                $expectedDetail = $employee->name;
+                abort_unless($expectedDetail && str_contains(mb_strtolower($detail), mb_strtolower($expectedDetail)), 422, 'El detalle del pago debe identificar al empleado seleccionado.');
+            }
+
+            if ($payable) {
+                $balance = match (true) {
+                    $payable instanceof Purchase => $payable->balanceDue((float) $payable->total_pagar),
+                    default => $payable->balanceDue((float) $payable->total),
+                };
+                abort_if($amount > $balance + 0.01, 422, 'El valor aplicado supera el saldo pendiente del documento.');
+
+                $counterLine = $voucher->lines->first(fn (AccountingVoucherLine $voucherLine): bool => (int) $voucherLine->chart_of_account_id === (int) $account->id);
+                $counterAmountSide = $sourceType === 'sale' ? 'credit' : 'debit';
+                abort_unless((float) $counterLine?->{$counterAmountSide} >= $amount, 422, 'La línea contable vinculada debe cubrir el pago registrado.');
+                $bankLine = $voucher->lines
+                    ->first(fn (AccountingVoucherLine $voucherLine): bool => (int) $voucherLine->chart_of_account_id !== (int) $account->id
+                        && str_starts_with($voucherLine->account?->code ?? '', '11'));
+                $paymentMethodId = $bankLine
+                    ? PaymentMethod::query()->where('chart_of_account_id', $bankLine->chart_of_account_id)->value('id')
+                    : null;
+
+                $payable->payments()->create([
+                    'company_id' => (int) session('company_id'),
+                    'amount' => $amount,
+                    'payment_date' => $voucher->voucher_date->toDateString(),
+                    'payment_method_id' => $paymentMethodId,
+                    'method' => 'Comprobante '.$voucher->consecutive,
+                    'notes' => 'Pago aplicado desde comprobante contable '.$voucher->consecutive,
+                    'accounting_voucher_id' => $voucher->id,
+                    'created_by' => auth()->id(),
+                ]);
+            }
+        }
     }
 
     public function destroy(AccountingVoucher $voucher)
@@ -206,10 +468,30 @@ class AccountingVoucherController extends Controller
         }
 
         abort_if($voucher->commercial_document_id, 409, 'No se puede eliminar un comprobante vinculado a una nota contabilizada.');
-        $voucher->update(['deleted_by' => auth()->id()]);
-        $voucher->delete();
+        DB::transaction(function () use ($voucher): void {
+            $voucher = AccountingVoucher::query()->lockForUpdate()->findOrFail($voucher->id);
+            $payments = Payment::query()->where('accounting_voucher_id', $voucher->id)->lockForUpdate()->get();
+            $paymentIds = $payments->modelKeys();
 
-        return back()->with('success', 'Comprobante eliminado y conservado en auditoría.');
+            abort_if(
+                BankStatement::query()->where('accounting_voucher_id', $voucher->id)->exists()
+                    || ($paymentIds !== [] && BankStatement::query()->where('matched_type', 'payment')->whereIn('matched_id', $paymentIds)->exists())
+                    || CashRegisterMovement::query()->where('accounting_voucher_id', $voucher->id)->exists()
+                    || ($paymentIds !== [] && CashRegisterMovement::query()->whereIn('payment_id', $paymentIds)->exists()),
+                409,
+                'Este comprobante está vinculado a una conciliación o arqueo. Anúlalo desde ese módulo para conservar el historial.',
+            );
+
+            foreach ($payments as $payment) {
+                $payment->update(['deleted_by' => auth()->id()]);
+                $payment->delete();
+            }
+
+            $voucher->update(['deleted_by' => auth()->id()]);
+            $voucher->delete();
+        }, 3);
+
+        return back()->with('success', 'Comprobante cancelado y conservado en auditoría. Los pagos vinculados se anularon y la cartera quedó restablecida.');
     }
 
     public function accounting(AccountingVoucher $voucher)

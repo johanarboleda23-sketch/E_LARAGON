@@ -63,7 +63,8 @@ class CashRegisterSession extends Model
             ->whereNotIn('id', CashRegisterMovement::query()
                 ->where(function ($query): void {
                     $query->where('cash_register_session_id', '!=', $this->id)
-                        ->orWhere('payment_method', 'bank');
+                        ->orWhere('payment_method', 'bank')
+                        ->orWhere('is_included', false);
                 })
                 ->whereNotNull('accounting_voucher_id')
                 ->select('accounting_voucher_id'))
@@ -87,6 +88,7 @@ class CashRegisterSession extends Model
             ->sum('total_debit');
 
         $movementCashIn = (float) $this->movements()
+            ->where('is_included', true)
             ->whereIn('payment_method', ['cash', '1105'])
             ->whereIn('movement_type', ['collection', 'receivable_collection', 'exchange_difference', 'daily_sale'])
             ->whereNull('accounting_voucher_id')

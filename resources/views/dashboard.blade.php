@@ -94,7 +94,7 @@
                     ['name' => 'Reportes financieros', 'hint' => 'Excel y PDF', 'route' => 'reports.index', 'icon' => '📈'],
                     ['name' => 'Terceros', 'hint' => 'Clientes, proveedores, empleados', 'route' => 'third-parties.index', 'icon' => '🧑‍🤝‍🧑'],
                     ['name' => 'Inventario', 'hint' => 'Productos y stock', 'route' => 'items.index', 'icon' => '📦'],
-                    ['name' => 'Indicadores financieros', 'hint' => 'Rentabilidad, cartera e inventario', 'route' => 'financial-dashboard.index', 'icon' => '📈'],
+                    ['name' => 'Indicadores y monedas', 'hint' => 'Indicadores financieros, TRM y conversor', 'keywords' => 'indicadores financieros trm monedas cambio conversor', 'route' => 'financial-modules.index', 'icon' => '📈'],
                     ['name' => 'Costos y márgenes', 'hint' => 'Costo promedio y precio sugerido', 'route' => 'costs.index', 'icon' => '💹'],
                     ['name' => 'Punto de venta', 'hint' => 'Ventas rápidas (POS)', 'route' => 'pos.index', 'icon' => '🛒'],
                     ['name' => 'Documentos comerciales', 'hint' => 'Cotizaciones, órdenes y remisiones', 'keywords' => 'cotizaciones ordenes de venta remisiones ordenes de compra pedidos', 'icon' => '📝', 'links' => [
@@ -104,7 +104,6 @@
                         ['name' => 'Órdenes de compra', 'route' => 'commercial-documents.purchase-orders'],
                     ]],
                     ['name' => 'Arqueo de caja', 'hint' => 'Cuadre de caja general y menor', 'route' => 'cash-register.index', 'icon' => '🧾'],
-                    ['name' => 'TRM y monedas', 'hint' => 'Tasas de cambio y conversor', 'route' => 'currency.index', 'icon' => '💱'],
                     ['name' => 'Borradores de impuestos', 'hint' => 'Renta, retención, IVA e ICA', 'route' => 'tax-drafts.index', 'icon' => '🧮'],
                 ];
             @endphp

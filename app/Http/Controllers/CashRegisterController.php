@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\AccountingVoucher;
+use App\Models\BankStatement;
 use App\Models\CashRegisterExpense;
 use App\Models\CashRegisterMovement;
 use App\Models\CashRegisterSession;
@@ -83,7 +84,10 @@ class CashRegisterController extends Controller
             $openSession->load(['expenses', 'movements.sale']);
         }
         $dailySaleMovements = $openSession
-            ? $openSession->movements->where('movement_type', 'daily_sale')->sortBy('id')->values()
+            ? $openSession->movements->where('movement_type', 'daily_sale')->where('is_included', true)->sortBy('id')->values()
+            : collect();
+        $excludedDailySaleMovements = $openSession
+            ? $openSession->movements->where('movement_type', 'daily_sale')->where('is_included', false)->sortBy('id')->values()
             : collect();
         $payableProviders = $openSession
             ? Purchase::query()
@@ -148,6 +152,7 @@ class CashRegisterController extends Controller
             'settlementActions' => self::SETTLEMENT_ACTIONS,
             'selectedVoucher' => $selectedVoucher,
             'dailySaleMovements' => $dailySaleMovements,
+            'excludedDailySaleMovements' => $excludedDailySaleMovements,
         ]);
     }
 
@@ -303,6 +308,46 @@ class CashRegisterController extends Controller
                 .' · Banco: $'.number_format($totals['bank'], 2)
                 .' · Crédito/sin recaudo: $'.number_format($totals['credit'], 2).'.',
         );
+    }
+
+    public function setDailySaleMovementIncluded(Request $request, CashRegisterSession $cashRegisterSession, CashRegisterMovement $movement): RedirectResponse
+    {
+        $data = $request->validate(['included' => ['required', 'boolean']]);
+
+        DB::transaction(function () use ($cashRegisterSession, $movement, $data): void {
+            $session = CashRegisterSession::query()->lockForUpdate()->findOrFail($cashRegisterSession->id);
+            abort_unless($session->isOpen(), 422, 'Solo puedes modificar facturas de una sesión de caja abierta.');
+
+            $movement = CashRegisterMovement::query()->lockForUpdate()->findOrFail($movement->id);
+            abort_unless(
+                (int) $movement->cash_register_session_id === (int) $session->id && $movement->movement_type === 'daily_sale',
+                404,
+                'El movimiento no pertenece a esta importación diaria.',
+            );
+
+            if (! (bool) $data['included']) {
+                $reconciledVoucher = $movement->accounting_voucher_id
+                    && BankStatement::query()
+                        ->where('accounting_voucher_id', $movement->accounting_voucher_id)
+                        ->where('status', 'reconciled')
+                        ->exists();
+                $reconciledPayment = $movement->payment_id
+                    && BankStatement::query()
+                        ->where('matched_type', 'payment')
+                        ->where('matched_id', $movement->payment_id)
+                        ->where('status', 'reconciled')
+                        ->exists();
+                abort_if($reconciledVoucher || $reconciledPayment, 409, 'El recaudo ya está conciliado y no se puede excluir del arqueo.');
+            }
+
+            $movement->update(['is_included' => (bool) $data['included']]);
+            $session->recalculateExpectedCash();
+            $session->save();
+        }, 3);
+
+        return back()->with('success', $data['included']
+            ? 'La factura se volvió a incluir en el arqueo.'
+            : 'La factura se excluyó del arqueo. El pago y su comprobante contable se conservaron.');
     }
 
     public function supplierInvoices(Request $request): JsonResponse

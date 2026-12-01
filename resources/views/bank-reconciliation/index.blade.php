@@ -45,7 +45,7 @@
     <div class="mt-6 flex flex-wrap gap-2 text-sm">
         <a href="{{ route('bank-reconciliation.index') }}" class="rounded-md border px-3 py-2 {{ $section === 'movements' ? 'border-sky-700 bg-sky-700 font-bold text-white' : 'border-slate-200 bg-white text-slate-700' }}">Movimientos y conciliación</a>
         <a href="{{ route('bank-reconciliation.balances') }}" class="rounded-md border px-3 py-2 {{ $section === 'balances' ? 'border-sky-700 bg-sky-700 font-bold text-white' : 'border-slate-200 bg-white text-slate-700' }}">Saldos iniciales y saldo diario</a>
-        <a href="{{ route('bank-reconciliation.journals') }}" class="rounded-md border px-3 py-2 {{ $section === 'journals' ? 'border-sky-700 bg-sky-700 font-bold text-white' : 'border-slate-200 bg-white text-slate-700' }}">Diarios bancarios</a>
+        <a href="{{ route('bank-reconciliation.journals') }}" class="rounded-md border px-3 py-2 {{ $section === 'journals' ? 'border-sky-700 bg-sky-700 font-bold text-white' : 'border-slate-200 bg-white text-slate-700' }}">Diarios de caja y bancos</a>
     </div>
 
     @if ($section === 'balances')
@@ -111,22 +111,21 @@
             <form method="POST" action="{{ route('bank-reconciliation.journals.store') }}" class="grid content-start gap-4 rounded-lg border border-slate-200 bg-white p-5">
                 @csrf
                 <div>
-                    <h2 class="text-lg font-bold text-slate-900">Crear diario bancario</h2>
-                    <p class="mt-1 text-sm text-slate-500">Cada diario representa una sola cuenta bancaria. Puedes crear un diario por cada banco o cuenta.</p>
+                    <h2 class="text-lg font-bold text-slate-900">Crear diario</h2>
                 </div>
                 <label class="grid gap-1 text-sm font-medium text-slate-700">Nombre del diario
-                    <input type="text" name="name" maxlength="100" value="{{ old('name') }}" placeholder="Ej.: Bancolombia principal" class="rounded-md border-slate-300" required>
+                    <input type="text" name="name" maxlength="100" value="{{ old('name') }}" placeholder="Ej.: Caja principal" class="rounded-md border-slate-300" required>
                 </label>
-                <label class="grid gap-1 text-sm font-medium text-slate-700">Cuenta bancaria
+                <label class="grid gap-1 text-sm font-medium text-slate-700">Cuenta de caja o banco
                     <select name="payment_method_id" class="rounded-md border-slate-300" required>
-                        <option value="">Selecciona una cuenta bancaria</option>
+                        <option value="">Selecciona una cuenta</option>
                         @foreach ($bankAccounts as $account)
                             <option value="{{ $account->id }}" @selected(old('payment_method_id') == $account->id)>{{ $account->name }}{{ $account->bank_name ? ' · '.$account->bank_name : '' }}{{ $account->account_number ? ' · '.$account->account_number : '' }}</option>
                         @endforeach
                     </select>
                 </label>
                 @if ($bankAccounts->isEmpty())
-                    <p class="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">No hay cuentas bancarias configuradas con una cuenta PUC auxiliar del grupo 11.</p>
+                    <p class="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">No hay formas de pago configuradas con una cuenta PUC auxiliar del grupo 11.</p>
                 @endif
                 <button @disabled($bankAccounts->isEmpty()) class="rounded-md bg-sky-700 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Guardar diario</button>
             </form>
@@ -135,15 +134,44 @@
                 <h2 class="text-lg font-bold text-slate-900">Diarios configurados</h2>
                 <div class="mt-4 divide-y divide-slate-100">
                     @forelse ($bankJournals as $journal)
-                        <div class="flex flex-wrap items-center justify-between gap-3 py-3">
-                            <div>
-                                <strong class="text-sm text-slate-900">{{ $journal->name }}</strong>
-                                <p class="text-xs text-slate-500">{{ $journal->paymentMethod->name }} · {{ $journal->paymentMethod->bank_name ?: $journal->paymentMethod->account?->name }}{{ $journal->paymentMethod->account_number ? ' · '.$journal->paymentMethod->account_number : '' }}</p>
+                        @php($journalBalance = (float) ($journalBalances[$journal->paymentMethod?->chart_of_account_id] ?? 0))
+                        <div class="py-3">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <a href="{{ route('bank-reconciliation.journals', $selectedJournal?->id === $journal->id ? [] : ['journal' => $journal->id]) }}" class="font-bold text-slate-900 hover:text-sky-700" aria-expanded="{{ $selectedJournal?->id === $journal->id ? 'true' : 'false' }}">
+                                        <span aria-hidden="true">{{ $selectedJournal?->id === $journal->id ? '▾' : '▸' }}</span> {{ $journal->name }}
+                                    </a>
+                                    <p class="text-xs text-slate-500">{{ $journal->paymentMethod?->name }} · {{ $journal->paymentMethod?->bank_name ?: $journal->paymentMethod?->account?->name }}{{ $journal->paymentMethod?->account_number ? ' · '.$journal->paymentMethod->account_number : '' }}</p>
+                                </div>
+                                <button type="button" onclick="document.getElementById('journal-balance-{{ $journal->id }}').showModal()" class="rounded-md border border-sky-700 px-3 py-2 text-sm font-semibold text-sky-700">Balance</button>
                             </div>
-                            <span class="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">Activo</span>
+                            <dialog id="journal-balance-{{ $journal->id }}" aria-labelledby="journal-balance-title-{{ $journal->id }}" class="w-full max-w-sm rounded-lg border border-slate-200 p-6 shadow-2xl backdrop:bg-black/50">
+                                <div class="flex items-center justify-between gap-3">
+                                    <h3 id="journal-balance-title-{{ $journal->id }}" class="font-bold text-slate-900">Balance · {{ $journal->name }}</h3>
+                                    <button type="button" onclick="document.getElementById('journal-balance-{{ $journal->id }}').close()" aria-label="Cerrar" class="text-xl text-slate-500">&times;</button>
+                                </div>
+                                <p class="mt-4 text-sm text-slate-500">Saldo contable</p>
+                                <p class="mt-1 text-2xl font-bold {{ $journalBalance < 0 ? 'text-red-700' : 'text-emerald-700' }}">${{ number_format($journalBalance, 2, ',', '.') }}</p>
+                                <p class="mt-1 text-sm font-semibold {{ $journalBalance < 0 ? 'text-red-700' : 'text-emerald-700' }}">{{ $journalBalance < 0 ? 'Negativo' : ($journalBalance > 0 ? 'Positivo' : 'En cero') }}</p>
+                            </dialog>
+                            @if ($selectedJournal?->id === $journal->id)
+                                <div class="mt-4 overflow-x-auto">
+                                    <table class="w-full min-w-[560px] text-left text-sm">
+                                        <thead class="border-b text-xs uppercase text-slate-500"><tr><th class="p-2">Fecha</th><th class="p-2">Comprobante</th><th class="p-2">Detalle</th><th class="p-2 text-right">Débito</th><th class="p-2 text-right">Crédito</th></tr></thead>
+                                        <tbody>
+                                            @forelse ($journalMovements ?? [] as $movement)
+                                                <tr class="border-b border-slate-100"><td class="p-2">{{ $movement->voucher->voucher_date->format('d/m/Y') }}</td><td class="p-2"><a href="{{ route('accounting.vouchers.accounting', $movement->voucher) }}" class="font-semibold text-sky-700 underline">{{ $movement->voucher->consecutive }}</a></td><td class="p-2">{{ $movement->detail }}</td><td class="p-2 text-right">{{ number_format($movement->debit, 2, ',', '.') }}</td><td class="p-2 text-right">{{ number_format($movement->credit, 2, ',', '.') }}</td></tr>
+                                            @empty
+                                                <tr><td colspan="5" class="p-4 text-center text-slate-500">No hay comprobantes para este diario.</td></tr>
+                                            @endforelse
+                                        </tbody>
+                                    </table>
+                                </div>
+                                @if ($journalMovements) <div class="mt-4">{{ $journalMovements->links() }}</div> @endif
+                            @endif
                         </div>
                     @empty
-                        <p class="py-4 text-sm text-slate-500">Aún no has creado diarios bancarios.</p>
+                        <p class="py-4 text-sm text-slate-500">Aún no has creado diarios de caja o bancos.</p>
                     @endforelse
                 </div>
             </div>

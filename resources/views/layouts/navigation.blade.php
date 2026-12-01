@@ -15,11 +15,10 @@
                 ['label' => 'Logística', 'route' => 'logistics.index', 'active' => 'logistics.*'],
                 ['label' => 'Documentos comerciales', 'route' => 'commercial-documents.quotations', 'active' => 'commercial-documents.*'],
                 ['label' => 'Reportes', 'route' => 'reports.index', 'active' => 'reports.*'],
-                ['label' => 'Indicadores financieros', 'route' => 'financial-dashboard.index', 'active' => 'financial-dashboard.*'],
+                ['label' => 'Indicadores y monedas', 'route' => 'financial-modules.index', 'active' => 'financial-modules.*'],
                 ['label' => 'Costos y márgenes', 'route' => 'costs.index', 'active' => 'costs.*'],
                 ['label' => 'Cierres contables', 'route' => 'period-closing.index', 'active' => 'period-closing.*'],
                 ['label' => 'Impuestos', 'route' => 'tax-drafts.index', 'active' => 'tax-drafts.*'],
-                ['label' => 'TRM y monedas', 'route' => 'currency.index', 'active' => 'currency.*'],
                 ['label' => 'Operaciones masivas', 'route' => 'bulk-operations.index', 'active' => 'bulk-operations.*'],
             ];
         @endphp

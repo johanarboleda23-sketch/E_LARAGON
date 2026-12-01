@@ -8,6 +8,9 @@
 
 	<div class="min-h-screen bg-gray-50 p-5">
 		<div class="mx-auto max-w-7xl rounded-xl bg-white p-5 shadow-sm">
+			<div class="mb-5 flex justify-center">
+				<button type="button" onclick="document.getElementById('cash-and-banks-panel').showModal()" class="rounded bg-[#227c70] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#1a5f55]">Caja / Bancos</button>
+			</div>
 			@if (session('success'))
 				<div role="status" class="mb-4 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{{ session('success') }}</div>
 			@endif
@@ -166,14 +169,10 @@
 		</div>
 	</div>
 
-	<button type="button" onclick="document.getElementById('cash-and-banks-panel').classList.toggle('hidden')" class="fixed bottom-6 right-6 z-40 flex items-center gap-2 rounded-full bg-[#227c70] px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-[#227c70]/30 hover:bg-[#1a5f55]">
-		🏦 Caja / Bancos
-	</button>
-
-	<div id="cash-and-banks-panel" class="fixed bottom-24 right-6 z-40 hidden w-80 max-w-[90vw] rounded-2xl border border-[#d7dfd8] bg-white p-4 shadow-2xl">
+	<dialog id="cash-and-banks-panel" aria-labelledby="cash-and-banks-title" class="w-full max-w-lg rounded-lg border border-[#d7dfd8] bg-white p-5 shadow-2xl backdrop:bg-black/50">
 		<div class="flex items-center justify-between">
-			<h3 class="text-sm font-black text-[#192522]">Saldos de caja y bancos</h3>
-			<button type="button" onclick="document.getElementById('cash-and-banks-panel').classList.add('hidden')" class="text-xs font-bold text-gray-400">✕</button>
+			<h3 id="cash-and-banks-title" class="text-lg font-black text-[#192522]">Saldos de caja y bancos</h3>
+			<button type="button" onclick="document.getElementById('cash-and-banks-panel').close()" aria-label="Cerrar" class="text-lg font-bold text-gray-500">&times;</button>
 		</div>
 		<div class="mt-3 max-h-80 space-y-2 overflow-y-auto">
 			@forelse($cashAndBanks as $row)
@@ -191,5 +190,5 @@
 				<p class="p-2 text-xs text-gray-500">Asocia formas de pago a una cuenta PUC en Administración para verlas aquí.</p>
 			@endforelse
 		</div>
-	</div>
+	</dialog>
 </x-app-layout>

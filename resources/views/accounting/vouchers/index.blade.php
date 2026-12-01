@@ -212,14 +212,14 @@
                 <td class="p-2"><input name="lines[${i}][detail]" placeholder="Descripción" class="line-detail w-48 rounded border-gray-300 text-xs"></td>
                 <td class="p-2"><input type="number" step="0.01" min="0" name="lines[${i}][debit]" placeholder="0.00" class="debit w-28 rounded border-gray-300 text-right text-xs"></td>
                 <td class="p-2"><input type="number" step="0.01" min="0" name="lines[${i}][credit]" placeholder="0.00" class="credit w-28 rounded border-gray-300 text-right text-xs"></td>
-                <td class="p-2"><button type="button" onclick="removeLine(this)" class="text-red-500" aria-label="Quitar línea">×</button></td>`;
+                <td class="whitespace-nowrap p-2"><button type="button" onclick="addLine({}, this.closest('tr'))" class="mr-2 font-bold text-[#227c70]" title="Insertar línea debajo" aria-label="Insertar línea debajo">↧</button><button type="button" onclick="removeLine(this)" class="text-red-500" aria-label="Quitar línea">×</button></td>`;
         }
 
-        function addLine(preset = {}) {
+        function addLine(preset = {}, after = null) {
             const row = document.createElement('tr');
             row.className = 'voucher-line border-b';
             row.innerHTML = lineHtml(lineIndex++);
-            document.getElementById('voucher-lines').appendChild(row);
+            if (after) { after.after(row); } else { document.getElementById('voucher-lines').appendChild(row); }
             row.querySelector('.third-search').value = preset.third_party ?? '';
             row.querySelector('.line-detail').value = preset.detail ?? '';
             row.querySelector('.debit').value = preset.debit ?? '';

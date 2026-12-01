@@ -52,7 +52,8 @@
                         <label class="text-xs font-bold">Débito<input type="number" step="0.01" min="0" name="lines[{{ $i }}][debit]" value="{{ $line['debit'] }}" {{ $lockedLines ? 'readonly' : '' }} required class="mt-1 w-full rounded-lg border-gray-300 text-sm"></label>
                         <label class="text-xs font-bold">Crédito<input type="number" step="0.01" min="0" name="lines[{{ $i }}][credit]" value="{{ $line['credit'] }}" {{ $lockedLines ? 'readonly' : '' }} required class="mt-1 w-full rounded-lg border-gray-300 text-sm"></label>
                         @unless($lockedLines)
-                            <button type="button" class="remove-voucher-line text-left text-xs font-bold text-red-700">Quitar cuenta</button>
+                            <button type="button" class="insert-voucher-line text-left text-xs font-bold text-[#227c70]">Insertar cuenta debajo</button>
+<button type="button" class="remove-voucher-line text-left text-xs font-bold text-red-700">Quitar cuenta</button>
                         @endunless
                     </div>
                 @endforeach
@@ -72,7 +73,8 @@
                         <label class="text-xs font-bold">Detalle<input name="lines[__INDEX__][detail]" class="mt-1 w-full rounded-lg border-gray-300 text-sm"></label>
                         <label class="text-xs font-bold">Débito<input type="number" step="0.01" min="0" name="lines[__INDEX__][debit]" value="0" required class="mt-1 w-full rounded-lg border-gray-300 text-sm"></label>
                         <label class="text-xs font-bold">Crédito<input type="number" step="0.01" min="0" name="lines[__INDEX__][credit]" value="0" required class="mt-1 w-full rounded-lg border-gray-300 text-sm"></label>
-                        <button type="button" class="remove-voucher-line text-left text-xs font-bold text-red-700">Quitar cuenta</button>
+                        <button type="button" class="insert-voucher-line text-left text-xs font-bold text-[#227c70]">Insertar cuenta debajo</button>
+<button type="button" class="remove-voucher-line text-left text-xs font-bold text-red-700">Quitar cuenta</button>
                     </div>
                 </template>
                 <script>
@@ -80,13 +82,17 @@
                         const container = document.getElementById('voucher-lines');
                         const template = document.getElementById('voucher-line-template');
                         let nextIndex = Math.max(-1, ...Array.from(container.querySelectorAll('[name^="lines["]'), input => Number(input.name.match(/^lines\[(\d+)\]/)?.[1] ?? -1))) + 1;
-                        document.getElementById('add-voucher-line').addEventListener('click', () => {
+                        const addVoucherLine = (after = null) => {
                             const fragment = template.content.cloneNode(true);
                             fragment.querySelectorAll('[name]').forEach(input => { input.name = input.name.replace('__INDEX__', nextIndex); });
                             nextIndex++;
-                            container.appendChild(fragment);
-                        });
+                            if (after) { after.after(fragment); } else { container.appendChild(fragment); }
+                        };
+                        document.getElementById('add-voucher-line').addEventListener('click', () => addVoucherLine());
                         container.addEventListener('click', event => {
+                            if (event.target.closest('.insert-voucher-line')) {
+                                addVoucherLine(event.target.closest('.voucher-line'));
+                            }
                             if (event.target.closest('.remove-voucher-line') && container.querySelectorAll('.voucher-line').length > 2) {
                                 event.target.closest('.voucher-line').remove();
                             }

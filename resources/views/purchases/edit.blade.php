@@ -152,7 +152,7 @@
                                 <input type="hidden" name="items[{{ $index }}][depreciation_method]" value="straight_line">
                             </td>
                             <td class="row-total" style="text-align:right;font-weight:bold;">$0.00</td>
-                            <td style="text-align:center;"><button type="button" onclick="removeRow(this)" style="color:#f87171;background:none;border:none;font-size:16px;font-weight:bold;cursor:pointer;">&times;</button></td>
+                            <td style="text-align:center;"><button type="button" title="Insertar renglón debajo" aria-label="Insertar renglón debajo" onclick="addRow(this.closest('tr'))" style="color:#227c70;background:none;border:none;font-size:16px;font-weight:bold;cursor:pointer;">↧</button><button type="button" onclick="removeRow(this)" style="color:#f87171;background:none;border:none;font-size:16px;font-weight:bold;cursor:pointer;">&times;</button></td>
                         </tr>
                         @endforeach
                     </tbody>
@@ -217,7 +217,7 @@
             assetFields.style.display = lineType === 'activo_fijo' ? 'grid' : 'none';
         }
 
-        function addRow() {
+        function addRow(after) {
             const tableBody = document.getElementById('table-body');
             const row = document.createElement('tr');
             row.className = 'item-row';
@@ -230,9 +230,9 @@
                 <td><input type="number" name="items[${rowIndex}][utility_percentage]" class="utility-input input-style" style="text-align:center;" min="0" step="0.01" value="0"></td>
                 <td class="asset-fields"><input type="number" name="items[${rowIndex}][useful_life_months]" class="input-style useful-life" min="1" placeholder="Vida útil (meses)"><input type="number" name="items[${rowIndex}][residual_value]" class="input-style residual-value" min="0" step="0.01" placeholder="Valor residual"><select name="items[${rowIndex}][depreciation_expense_account_id]" class="input-style depreciation-expense-account"><option value="">Gasto depreciación</option>${accountsOptions}</select><select name="items[${rowIndex}][accumulated_depreciation_account_id]" class="input-style accumulated-depreciation-account"><option value="">Depreciación acumulada</option>${accountsOptions}</select><input type="hidden" name="items[${rowIndex}][depreciation_method]" value="straight_line"></td>
                 <td class="row-total" style="text-align:right;font-weight:bold;">$0.00</td>
-                <td style="text-align:center;"><button type="button" onclick="removeRow(this)" style="color:#f87171;background:none;border:none;font-size:16px;font-weight:bold;cursor:pointer;">&times;</button></td>
+                <td style="text-align:center;"><button type="button" title="Insertar renglón debajo" aria-label="Insertar renglón debajo" onclick="addRow(this.closest('tr'))" style="color:#227c70;background:none;border:none;font-size:16px;font-weight:bold;cursor:pointer;">↧</button><button type="button" onclick="removeRow(this)" style="color:#f87171;background:none;border:none;font-size:16px;font-weight:bold;cursor:pointer;">&times;</button></td>
             `;
-            tableBody.appendChild(row);
+            if (after && after.after) { after.after(row); } else { tableBody.appendChild(row); }
             syncLineFields(row);
             rowIndex += 1;
             calculateTotals();

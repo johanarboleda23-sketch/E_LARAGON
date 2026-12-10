@@ -9,6 +9,7 @@ use App\Models\Purchase;
 use App\Models\Sale;
 use App\Models\SupportDocument;
 use App\Models\ThirdParty;
+use App\Services\FactusService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,6 +21,8 @@ use ZipArchive;
 
 class BulkOperationController extends Controller
 {
+    public function __construct(private readonly FactusService $factusService) {}
+
     private const FAMILIES = [
         'quotations' => ['label' => 'Cotizaciones', 'source' => 'commercial_document', 'document_type' => 'quotation'],
         'sales_orders' => ['label' => 'Órdenes de venta', 'source' => 'commercial_document', 'document_type' => 'sales_order'],
@@ -47,6 +50,7 @@ class BulkOperationController extends Controller
             'families' => self::FAMILIES,
             'family' => $family,
             'documents' => $documents,
+            'supportsDian' => $this->familySupportsDian($family),
         ]);
     }
 
@@ -119,6 +123,67 @@ class BulkOperationController extends Controller
             'success',
             "Envío masivo completado: {$sent} enviados, {$skipped} sin correo registrado.",
         );
+    }
+
+    public function dian(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'family' => ['required', 'string', Rule::in(array_keys(self::FAMILIES))],
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+        ]);
+
+        $companyId = session('company_id');
+        $sent = 0;
+        $skipped = 0;
+        $failures = [];
+
+        foreach ($this->documentsFor($data['family'], $data['ids']) as $document) {
+            if (! $this->canSendToDian($document)) {
+                $skipped++;
+
+                continue;
+            }
+
+            $reason = null;
+            $ok = match (true) {
+                $document instanceof Sale => $this->factusService->sendSaleInvoice($document, $companyId, $reason),
+                $document instanceof SupportDocument => $this->factusService->sendSupportDocumentInvoice($document, $companyId, $reason),
+                $document->document_type === 'customer_debit_note' => $this->factusService->sendCustomerDebitNote($document, $companyId, $reason),
+                default => $this->factusService->sendCustomerCreditNote($document, $companyId, $reason),
+            };
+
+            if ($ok) {
+                $sent++;
+            } else {
+                $failures[] = $this->fileNameFor($document).': '.($reason ?? 'Factus no confirmó el envío.');
+            }
+        }
+
+        $message = "Envío a la DIAN: {$sent} enviados, {$skipped} omitidos (ya enviados, internos o de un tipo que no se factura electrónicamente), ".count($failures).' con error.';
+
+        if ($failures !== []) {
+            return back()->with('success', $message)->with('error', implode(' | ', array_slice($failures, 0, 5)));
+        }
+
+        return back()->with('success', $message);
+    }
+
+    private function familySupportsDian(string $family): bool
+    {
+        return in_array(self::FAMILIES[$family]['source'], ['sale', 'pos_sale', 'support_document'], true)
+            || ($family === 'customer_credit_notes');
+    }
+
+    private function canSendToDian(mixed $document): bool
+    {
+        return match (true) {
+            $document instanceof Sale, $document instanceof SupportDocument => ! $document->skip_dian && $document->factus_status !== 'enviada',
+            $document instanceof CommercialDocument => in_array($document->document_type, ['customer_credit_note', 'customer_debit_note'], true)
+                && in_array($document->status, ['draft', 'accounted'], true)
+                && $document->dian_status !== 'sent',
+            default => false,
+        };
     }
 
     /**

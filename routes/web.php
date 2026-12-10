@@ -12,6 +12,7 @@ use App\Http\Controllers\CostController;
 use App\Http\Controllers\CurrencyController;
 use App\Http\Controllers\DocumentLookupController;
 use App\Http\Controllers\FinancialDashboardController;
+use App\Http\Controllers\FinancialReportController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\LogisticsController;
 use App\Http\Controllers\NumberingResolutionController;
@@ -85,6 +86,10 @@ Route::middleware(['auth', 'company'])->group(function () {
     Route::get('/reportes', [ReportController::class, 'index'])->name('reports.index');
     Route::get('/reportes/excel', [ReportController::class, 'excel'])->name('reports.excel');
     Route::get('/reportes/pdf', [ReportController::class, 'pdf'])->name('reports.pdf');
+    Route::get('/reportes/caja-bancos', [FinancialReportController::class, 'cashBanks'])->name('reports.cash-banks');
+    Route::get('/reportes/caja-bancos/excel', [FinancialReportController::class, 'cashBanksExcel'])->name('reports.cash-banks.excel');
+    Route::get('/reportes/financieros/{report}', [FinancialReportController::class, 'show'])->name('reports.financial.show');
+    Route::get('/reportes/financieros/{report}/excel', [FinancialReportController::class, 'excel'])->name('reports.financial.excel');
     Route::get('/reportes/certificados-retencion/{certificate}/editar', [RetentionCertificateController::class, 'edit'])->name('retention-certificates.edit');
     Route::get('/reportes/certificados-retencion/{certificate}/descargar', [RetentionCertificateController::class, 'download'])->name('retention-certificates.download');
     Route::middleware('module:reports')->group(function () {
@@ -235,6 +240,7 @@ Route::middleware(['auth', 'company'])->group(function () {
         Route::post('/operaciones-masivas/imprimir', [BulkOperationController::class, 'print'])->name('bulk-operations.print');
         Route::post('/operaciones-masivas/descargar', [BulkOperationController::class, 'download'])->name('bulk-operations.download');
         Route::post('/operaciones-masivas/correo', [BulkOperationController::class, 'email'])->name('bulk-operations.email');
+        Route::post('/operaciones-masivas/dian', [BulkOperationController::class, 'dian'])->name('bulk-operations.dian');
     });
 
     Route::middleware('module:numbering-resolutions')->group(function () {

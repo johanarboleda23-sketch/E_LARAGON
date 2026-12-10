@@ -16,6 +16,9 @@
     @if (session('success'))
         <div class="mt-4 rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{{ session('success') }}</div>
     @endif
+    @if (session('error'))
+        <div role="alert" class="mt-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">{{ session('error') }}</div>
+    @endif
 
     <div class="mt-6 flex flex-wrap gap-2">
         @foreach ($families as $key => $configuration)
@@ -62,15 +65,24 @@
             </table>
         </div>
 
-        <div class="mt-4 flex gap-3">
+        <div class="mt-4 flex flex-wrap gap-3">
+            <button type="button" onclick="selectAllAndSubmit('{{ route('bulk-operations.print') }}', '_blank')" class="rounded-md border border-gray-800 px-4 py-2 text-sm font-semibold text-gray-800">Imprimir todos</button>
             <button type="button" onclick="submitBulk('{{ route('bulk-operations.print') }}', '_blank')" class="rounded-md bg-gray-800 px-4 py-2 text-sm font-semibold text-white">Imprimir seleccionados</button>
             <button type="button" onclick="submitBulk('{{ route('bulk-operations.download') }}')" class="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Descargar ZIP</button>
             <button type="button" onclick="submitBulk('{{ route('bulk-operations.email') }}')" class="rounded-md bg-amber-600 px-4 py-2 text-sm font-semibold text-white">Enviar por correo</button>
+            @if ($supportsDian)
+                <button type="button" onclick="if (confirm('¿Enviar los documentos seleccionados a la DIAN? Los ya enviados o internos se omiten.')) submitBulk('{{ route('bulk-operations.dian') }}')" class="rounded-md bg-indigo-700 px-4 py-2 text-sm font-semibold text-white">Enviar a la DIAN</button>
+            @endif
         </div>
     </form>
 </div>
 
 <script>
+    function selectAllAndSubmit(action, target) {
+        document.querySelectorAll('.doc-check').forEach(c => c.checked = true);
+        submitBulk(action, target);
+    }
+
     function submitBulk(action, target) {
         const form = document.getElementById('bulk-form');
         const ids = Array.from(document.querySelectorAll('.doc-check:checked')).map(c => c.value);

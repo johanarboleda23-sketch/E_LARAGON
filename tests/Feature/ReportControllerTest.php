@@ -60,12 +60,12 @@ class ReportControllerTest extends TestCase
             'credit' => 0,
         ]);
 
-        $response = $this->get(route('reports.index', $this->validFilters('all')));
+        $response = $this->get(route('reports.cash-banks'));
 
         $response->assertOk();
         $response->assertSee('1020459855');
         $response->assertSee('Bancolombia');
-        $response->assertSee(number_format(500000, 2));
+        $response->assertSee('500.000,00');
     }
 
     public function test_report_lists_only_purchases_from_the_active_company(): void

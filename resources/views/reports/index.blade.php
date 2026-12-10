@@ -8,9 +8,98 @@
 
 	<div class="min-h-screen bg-gray-50 p-5">
 		<div class="mx-auto max-w-7xl rounded-xl bg-white p-5 shadow-sm">
-			<div class="mb-5 flex justify-center">
-				<button type="button" onclick="document.getElementById('cash-and-banks-panel').showModal()" class="rounded bg-[#227c70] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#1a5f55]">Caja / Bancos</button>
-			</div>
+			<section class="mb-6" aria-labelledby="financial-reports-title"
+				x-data="{ open: false, current: null, groups: @js($reportGroups), urls: @js($reportUrls),
+					pick(report) { this.current = report; this.open = false; this.$nextTick(() => this.$refs.dialog.showModal()); },
+					uses(filter) { return this.current && this.current.filters.includes(filter); },
+					show() { return this.urls.show.replace('__KEY__', this.current.key); },
+					excel() { return this.urls.excel.replace('__KEY__', this.current.key); } }"
+				@keydown.escape.window="open = false">
+				<div class="mb-4 flex flex-wrap items-end justify-between gap-2">
+					<div>
+						<p class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8b9992]">Centro de informes</p>
+						<h3 id="financial-reports-title" class="mt-1 text-xl font-black text-[#192522]">Reportes financieros</h3>
+					</div>
+					<span class="text-xs font-medium text-[#71807a]">Elige un reporte, indica cuentas, tercero y fechas, y descárgalo en Excel.</span>
+				</div>
+				<div class="grid gap-5 md:grid-cols-2">
+					<a href="{{ route('reports.cash-banks') }}" class="group flex min-h-40 flex-col rounded-2xl border border-[#d7e8e2] bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:border-[#227c70] hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-[#227c70]">
+						<span class="flex h-11 w-11 items-center justify-center rounded-xl bg-[#edf7f4] text-xl text-[#227c70]" aria-hidden="true">$</span>
+						<h4 class="mt-4 text-lg font-black text-[#192522]">Caja / Bancos</h4>
+						<p class="mt-1 text-sm leading-6 text-[#71807a]">Saldos y movimientos de cada caja y cuenta bancaria, con descarga en Excel.</p>
+						<span class="mt-auto pt-3 text-sm font-bold text-[#227c70]">Abrir módulo <span class="transition group-hover:translate-x-1" aria-hidden="true">&rarr;</span></span>
+					</a>
+					<div class="relative flex min-h-40 flex-col rounded-2xl border border-[#d7dfd8] bg-white p-6 shadow-sm">
+						<span class="flex h-11 w-11 items-center justify-center rounded-xl bg-[#f1f4f2] text-xl text-[#192522]" aria-hidden="true">&#9636;</span>
+						<h4 class="mt-4 text-lg font-black text-[#192522]">Lista de reportes</h4>
+						<p class="mt-1 text-sm leading-6 text-[#71807a]">Auxiliares, libro diario, balance general, ventas, compras, terceros, cartera y más.</p>
+						<button type="button" @click="open = !open" :aria-expanded="open" aria-haspopup="true" class="mt-auto inline-flex items-center justify-between gap-2 rounded-xl bg-[#227c70] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#1a5f55] focus:outline-none focus:ring-2 focus:ring-[#227c70] focus:ring-offset-2">
+							<span>Seleccionar reporte</span>
+							<svg class="h-4 w-4 transition" :class="open ? 'rotate-180' : ''" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clip-rule="evenodd"/></svg>
+						</button>
+						<div x-show="open" style="display:none" x-transition.origin.top @click.outside="open = false" class="absolute left-4 right-4 top-full z-30 mt-2 max-h-[70vh] overflow-y-auto rounded-2xl border border-[#d7dfd8] bg-white p-2 shadow-2xl" role="menu">
+							<template x-for="group in groups" :key="group.name">
+								<div class="py-1">
+									<p class="px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.18em] text-[#8b9992]" x-text="group.name"></p>
+									<template x-for="report in group.reports" :key="report.key">
+										<button type="button" role="menuitem" @click="pick(report)" class="block w-full rounded-xl px-3 py-2 text-left transition hover:bg-[#edf7f4] focus:bg-[#edf7f4] focus:outline-none">
+											<span class="block text-sm font-bold text-[#192522]" x-text="report.label"></span>
+											<span class="block text-xs text-[#71807a]" x-text="report.description"></span>
+										</button>
+									</template>
+								</div>
+							</template>
+						</div>
+					</div>
+				</div>
+
+				<datalist id="report-account-options">
+					@foreach ($retentionAccounts as $account)<option value="{{ $account->code }}">{{ $account->name }}</option>@endforeach
+				</datalist>
+				<datalist id="report-third-party-options">
+					@foreach ($thirdPartyNames as $name)<option value="{{ $name }}"></option>@endforeach
+				</datalist>
+
+				<dialog x-ref="dialog" aria-labelledby="report-dialog-title" class="w-full max-w-xl rounded-2xl border border-[#d7dfd8] bg-white p-0 shadow-2xl backdrop:bg-black/50">
+					<form method="GET" :action="current ? show() : '#'" class="p-6">
+						<div class="flex items-start justify-between gap-4">
+							<div>
+								<p class="text-[10px] font-bold uppercase tracking-[0.18em] text-[#227c70]" x-text="current?.group"></p>
+								<h4 id="report-dialog-title" class="mt-1 text-lg font-black text-[#192522]" x-text="current?.label"></h4>
+								<p class="mt-1 text-xs text-[#71807a]" x-text="current?.description"></p>
+							</div>
+							<button type="button" @click="$refs.dialog.close()" aria-label="Cerrar" class="text-2xl leading-none text-gray-400 hover:text-gray-600">&times;</button>
+						</div>
+						<div class="mt-5 grid gap-3 sm:grid-cols-2">
+							<label class="grid gap-1 text-xs font-bold text-[#52635b]" x-show="uses('dates')">Fecha desde
+								<input type="date" name="from" value="{{ now()->startOfYear()->toDateString() }}" :disabled="!uses('dates')" class="rounded-lg border-[#cbd6cf] text-sm">
+							</label>
+							<label class="grid gap-1 text-xs font-bold text-[#52635b]" x-show="uses('dates') || uses('as_of')"><span x-text="uses('as_of') ? 'Fecha de corte' : 'Fecha hasta'"></span>
+								<input type="date" name="to" value="{{ now()->toDateString() }}" :disabled="!(uses('dates') || uses('as_of'))" class="rounded-lg border-[#cbd6cf] text-sm">
+							</label>
+							<label class="grid gap-1 text-xs font-bold text-[#52635b]" x-show="uses('accounts')">Cuenta contable desde
+								<input type="text" name="account_from" list="report-account-options" placeholder="Ej: 1110" :disabled="!uses('accounts')" class="rounded-lg border-[#cbd6cf] text-sm">
+							</label>
+							<label class="grid gap-1 text-xs font-bold text-[#52635b]" x-show="uses('accounts')">Cuenta contable hasta
+								<input type="text" name="account_to" list="report-account-options" placeholder="Vacío = solo la inicial" :disabled="!uses('accounts')" class="rounded-lg border-[#cbd6cf] text-sm">
+							</label>
+							<label class="grid gap-1 text-xs font-bold text-[#52635b] sm:col-span-2" x-show="uses('third_party')">Tercero
+								<input type="text" name="third_party" list="report-third-party-options" placeholder="Nombre o documento (vacío = todos)" :disabled="!uses('third_party')" class="rounded-lg border-[#cbd6cf] text-sm">
+							</label>
+							<label class="grid gap-1 text-xs font-bold text-[#52635b]" x-show="uses('credit_days')">Días de crédito
+								<input type="number" min="0" max="365" name="credit_days" value="30" :disabled="!uses('credit_days')" class="rounded-lg border-[#cbd6cf] text-sm">
+							</label>
+						</div>
+						<p class="mt-3 text-xs text-[#71807a]" x-show="current && !uses('dates') && !uses('as_of')">Este reporte muestra el estado actual y no requiere fechas.</p>
+						<div class="mt-6 flex flex-wrap justify-end gap-2">
+							<button type="button" @click="$refs.dialog.close()" class="rounded-lg border border-[#d7dfd8] px-4 py-2.5 text-sm font-bold text-[#52635b]">Cancelar</button>
+							<button type="submit" :formaction="current ? excel() : '#'" class="rounded-lg border border-[#227c70] px-4 py-2.5 text-sm font-bold text-[#227c70]">Descargar Excel</button>
+							<button type="submit" class="rounded-lg bg-[#227c70] px-4 py-2.5 text-sm font-bold text-white">Ver reporte</button>
+						</div>
+					</form>
+				</dialog>
+			</section>
+
 			@if (session('success'))
 				<div role="status" class="mb-4 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{{ session('success') }}</div>
 			@endif
@@ -168,27 +257,4 @@
 			</div>
 		</div>
 	</div>
-
-	<dialog id="cash-and-banks-panel" aria-labelledby="cash-and-banks-title" class="w-full max-w-lg rounded-lg border border-[#d7dfd8] bg-white p-5 shadow-2xl backdrop:bg-black/50">
-		<div class="flex items-center justify-between">
-			<h3 id="cash-and-banks-title" class="text-lg font-black text-[#192522]">Saldos de caja y bancos</h3>
-			<button type="button" onclick="document.getElementById('cash-and-banks-panel').close()" aria-label="Cerrar" class="text-lg font-bold text-gray-500">&times;</button>
-		</div>
-		<div class="mt-3 max-h-80 space-y-2 overflow-y-auto">
-			@forelse($cashAndBanks as $row)
-				<div class="rounded-lg border border-[#e6ede8] p-3">
-					<p class="text-xs font-bold text-[#192522]">
-						@if($row['is_cash'])
-							💵 {{ $row['name'] }}
-						@else
-							🏦 {{ $row['account_number'] ? $row['account_number'].' ' : '' }}{{ $row['bank_name'] ?: $row['name'] }}
-						@endif
-					</p>
-					<p class="mt-1 text-sm font-black {{ $row['balance'] >= 0 ? 'text-[#227c70]' : 'text-red-600' }}">${{ number_format($row['balance'], 2) }}</p>
-				</div>
-			@empty
-				<p class="p-2 text-xs text-gray-500">Asocia formas de pago a una cuenta PUC en Administración para verlas aquí.</p>
-			@endforelse
-		</div>
-	</dialog>
 </x-app-layout>

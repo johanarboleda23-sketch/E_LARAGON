@@ -81,7 +81,7 @@ class FinancialReportController extends Controller
     }
 
     /**
-     * @return array{from: string, to: string, account_from: ?string, account_to: ?string, third_party: ?string, credit_days: int}
+     * @return array{from: string, to: string, account_from: ?string, account_to: ?string, third_party: ?string, item: ?string, credit_days: int}
      */
     private function filters(Request $request): array
     {
@@ -91,6 +91,7 @@ class FinancialReportController extends Controller
             'account_from' => ['nullable', 'string', 'max:20'],
             'account_to' => ['nullable', 'string', 'max:20'],
             'third_party' => ['nullable', 'string', 'max:255'],
+            'item' => ['nullable', 'string', 'max:255'],
             'credit_days' => ['nullable', 'integer', 'min:0', 'max:365'],
         ], [
             'from.date_format' => 'La fecha inicial debe tener el formato AAAA-MM-DD.',
@@ -104,6 +105,7 @@ class FinancialReportController extends Controller
             'account_from' => $data['account_from'] ?? null,
             'account_to' => $data['account_to'] ?? null,
             'third_party' => $data['third_party'] ?? null,
+            'item' => $data['item'] ?? null,
             'credit_days' => (int) ($data['credit_days'] ?? 30),
         ];
     }

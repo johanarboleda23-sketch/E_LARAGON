@@ -45,6 +45,11 @@
                         <input type="text" name="third_party" value="{{ $filters['third_party'] }}" placeholder="Nombre o documento" class="rounded-lg border-[#cbd6cf] text-sm">
                     </label>
                 @endif
+                @if (in_array('item', $filterNames, true))
+                    <label class="grid gap-1 text-xs font-bold text-[#52635b]">Producto
+                        <input type="text" name="item" value="{{ $filters['item'] }}" placeholder="Nombre o código" class="rounded-lg border-[#cbd6cf] text-sm">
+                    </label>
+                @endif
                 @if (in_array('credit_days', $filterNames, true))
                     <label class="grid gap-1 text-xs font-bold text-[#52635b]">Días de crédito
                         <input type="number" min="0" max="365" name="credit_days" value="{{ $filters['credit_days'] }}" class="rounded-lg border-[#cbd6cf] text-sm">

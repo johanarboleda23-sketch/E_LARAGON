@@ -152,6 +152,50 @@ class FinancialReportControllerTest extends TestCase
         $this->assertStringStartsWith('PK', file_get_contents($response->baseResponse->getFile()->getPathname()));
     }
 
+    public function test_exogenous_income_report_totals_income_by_third_party(): void
+    {
+        $company = $this->authenticateWithCompany();
+        $cash = $this->account($company, '110505', 'Caja general', '1', 'debito');
+        $income = $this->account($company, '413595', 'Ingresos', '4', 'credito');
+        ThirdParty::create(['company_id' => $company->id, 'name' => 'Cliente Uno', 'document' => '900123', 'is_customer' => true]);
+        $this->voucher($company, 'RC-1', '2026-03-10', 'Cliente Uno', [[$cash, 700, 0], [$income, 0, 700]]);
+        $this->voucher($company, 'RC-2', '2026-03-11', 'Cliente Uno', [[$cash, 300, 0], [$income, 0, 300]]);
+
+        $this->get(route('reports.financial.show', ['report' => 'exogenous_1007', 'from' => '2026-03-01', 'to' => '2026-03-31']))
+            ->assertOk()
+            ->assertSeeText('900123')
+            ->assertSeeText('Cliente Uno')
+            ->assertSeeText('1.000,00');
+    }
+
+    public function test_withholdings_report_only_lists_withholding_accounts(): void
+    {
+        $company = $this->authenticateWithCompany();
+        $withholding = $this->account($company, '236540', 'Retención compras', '2', 'credito');
+        $expense = $this->account($company, '513505', 'Arrendamientos', '5', 'debito');
+        $this->voucher($company, 'EG-1', '2026-03-10', 'Proveedor Uno', [[$expense, 1000, 0], [$withholding, 0, 40]]);
+
+        $this->get(route('reports.financial.show', ['report' => 'withholdings', 'from' => '2026-03-01', 'to' => '2026-03-31']))
+            ->assertOk()
+            ->assertSeeText('236540 - Retención compras')
+            ->assertDontSeeText('513505');
+    }
+
+    public function test_general_ledger_carries_the_closing_balance_forward(): void
+    {
+        $company = $this->authenticateWithCompany();
+        $cash = $this->account($company, '110505', 'Caja general', '1', 'debito');
+        $income = $this->account($company, '413595', 'Ingresos', '4', 'credito');
+        $this->voucher($company, 'RC-1', '2026-01-10', null, [[$cash, 1000, 0], [$income, 0, 1000]]);
+        $this->voucher($company, 'RC-2', '2026-02-10', null, [[$cash, 500, 0], [$income, 0, 500]]);
+
+        $this->get(route('reports.financial.show', ['report' => 'general_ledger', 'from' => '2026-01-01', 'to' => '2026-02-28', 'account_from' => '110505']))
+            ->assertOk()
+            ->assertSeeText('2026-01')
+            ->assertSeeText('2026-02')
+            ->assertSeeText('1.500,00');
+    }
+
     public function test_every_report_renders_and_exports_with_data(): void
     {
         $company = $this->authenticateWithCompany();

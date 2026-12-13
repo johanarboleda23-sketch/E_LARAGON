@@ -86,7 +86,10 @@
 							<label class="grid gap-1 text-xs font-bold text-[#52635b] sm:col-span-2" x-show="uses('third_party')">Tercero
 								<input type="text" name="third_party" list="report-third-party-options" placeholder="Nombre o documento (vacío = todos)" :disabled="!uses('third_party')" class="rounded-lg border-[#cbd6cf] text-sm">
 							</label>
-							<label class="grid gap-1 text-xs font-bold text-[#52635b]" x-show="uses('credit_days')">Días de crédito
+							<label class="grid gap-1 text-xs font-bold text-[#52635b] sm:col-span-2" x-show="uses('item')">Producto
+			\t			<input type="text" name="item" placeholder="Nombre o código (vacío = todos)" :disabled="!uses('item')" class="rounded-lg border-[#cbd6cf] text-sm">
+						</label>
+						<label class="grid gap-1 text-xs font-bold text-[#52635b]" x-show="uses('credit_days')">Días de crédito
 								<input type="number" min="0" max="365" name="credit_days" value="30" :disabled="!uses('credit_days')" class="rounded-lg border-[#cbd6cf] text-sm">
 							</label>
 						</div>

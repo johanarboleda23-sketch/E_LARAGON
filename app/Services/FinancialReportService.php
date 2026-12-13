@@ -7,8 +7,11 @@ use App\Models\AccountingVoucher;
 use App\Models\AccountingVoucherLine;
 use App\Models\ChartOfAccount;
 use App\Models\CommercialDocument;
+use App\Models\InventoryMovement;
+use App\Models\Item;
 use App\Models\OpeningBalanceInvoice;
 use App\Models\PaymentMethod;
+use App\Models\PayrollLine;
 use App\Models\Purchase;
 use App\Models\Sale;
 use App\Models\SupportDocument;
@@ -40,6 +43,18 @@ class FinancialReportService
         'payables' => ['label' => 'Cartera de proveedores', 'group' => 'Cartera', 'description' => 'Saldos por pagar con antigüedad por rangos de días.', 'filters' => ['as_of', 'third_party', 'credit_days']],
         'overdue_receivables' => ['label' => 'Cartera vencida de clientes', 'group' => 'Cartera', 'description' => 'Solo facturas de clientes con plazo vencido.', 'filters' => ['as_of', 'third_party', 'credit_days']],
         'overdue_payables' => ['label' => 'Cartera vencida de proveedores', 'group' => 'Cartera', 'description' => 'Solo facturas de proveedores con plazo vencido.', 'filters' => ['as_of', 'third_party', 'credit_days']],
+        'withholdings' => ['label' => 'Retenciones practicadas', 'group' => 'Impuestos', 'description' => 'Retención en la fuente, ReteIVA y ReteICA del periodo por comprobante y tercero.', 'filters' => ['dates', 'third_party']],
+        'vat' => ['label' => 'IVA generado y descontable', 'group' => 'Impuestos', 'description' => 'Movimientos de la cuenta 2408 con IVA generado, descontable y neto.', 'filters' => ['dates', 'third_party']],
+        'general_ledger' => ['label' => 'Libro mayor y balances', 'group' => 'Contabilidad', 'description' => 'Saldo inicial, débitos, créditos y saldo final por cuenta y mes.', 'filters' => ['dates', 'accounts']],
+        'cash_flow' => ['label' => 'Flujo de caja', 'group' => 'Tesorería', 'description' => 'Ingresos y egresos reales por mes y proyección de cobros y pagos por vencimiento.', 'filters' => ['dates', 'credit_days']],
+        'inventory_valued' => ['label' => 'Inventario valorizado', 'group' => 'Inventario', 'description' => 'Existencias de productos al costo promedio con su valor total.', 'filters' => ['item']],
+        'kardex' => ['label' => 'Kárdex de inventario', 'group' => 'Inventario', 'description' => 'Entradas, salidas y saldo de cada producto en el periodo.', 'filters' => ['dates', 'item']],
+        'payroll_summary' => ['label' => 'Nómina y seguridad social consolidada', 'group' => 'Nómina', 'description' => 'Devengado, deducciones, aportes del empleador y costo total por empleado.', 'filters' => ['dates', 'third_party']],
+        'exogenous_1001' => ['label' => 'Exógena 1001 - Pagos y retenciones (preparatorio)', 'group' => 'Información exógena', 'description' => 'Pagos, IVA descontable y retenciones practicadas por tercero.', 'filters' => ['dates']],
+        'exogenous_1003' => ['label' => 'Exógena 1003 - Retenciones que nos practicaron (preparatorio)', 'group' => 'Información exógena', 'description' => 'Retenciones a favor por tercero (cuenta 1355).', 'filters' => ['dates']],
+        'exogenous_1007' => ['label' => 'Exógena 1007 - Ingresos recibidos (preparatorio)', 'group' => 'Información exógena', 'description' => 'Ingresos del periodo por tercero (clase 4).', 'filters' => ['dates']],
+        'exogenous_1008' => ['label' => 'Exógena 1008 - Saldos por cobrar (preparatorio)', 'group' => 'Información exógena', 'description' => 'Saldos de deudores por tercero a la fecha de corte.', 'filters' => ['as_of']],
+        'exogenous_1009' => ['label' => 'Exógena 1009 - Saldos por pagar (preparatorio)', 'group' => 'Información exógena', 'description' => 'Saldos de proveedores y cuentas por pagar por tercero a la fecha de corte.', 'filters' => ['as_of']],
     ];
 
     /**
@@ -77,6 +92,30 @@ class FinancialReportService
             'payables' => $this->portfolio('payable', $filters, false),
             'overdue_receivables' => $this->portfolio('receivable', $filters, true),
             'overdue_payables' => $this->portfolio('payable', $filters, true),
+            'withholdings' => $this->accountPrefixReport($filters, ['2365', '2367', '2368'], 'Retenciones practicadas (fuente, IVA e ICA)'),
+            'vat' => $this->accountPrefixReport($filters, ['2408'], 'IVA generado y descontable'),
+            'general_ledger' => $this->generalLedger($filters),
+            'inventory_valued' => $this->inventoryValued($filters),
+            'kardex' => $this->kardex($filters),
+            'payroll_summary' => $this->payrollSummary($filters),
+            'cash_flow' => $this->cashFlow($filters),
+            'exogenous_1001' => $this->exogenous($filters, [
+                'payments' => ['Pagos o abonos (costos y gastos)', ['5', '6'], 'debit'],
+                'vat' => ['IVA descontable', ['240802'], 'debit'],
+                'withholding' => ['Retención en la fuente practicada', ['2365'], 'credit'],
+            ]),
+            'exogenous_1003' => $this->exogenous($filters, [
+                'base' => ['Retenciones que nos practicaron', ['1355'], 'debit'],
+            ]),
+            'exogenous_1007' => $this->exogenous($filters, [
+                'income' => ['Ingresos recibidos', ['4'], 'credit'],
+            ]),
+            'exogenous_1008' => $this->exogenous($filters, [
+                'balance' => ['Saldo por cobrar al corte', ['13'], 'net_debit'],
+            ], true),
+            'exogenous_1009' => $this->exogenous($filters, [
+                'balance' => ['Saldo por pagar al corte', ['22', '23'], 'net_credit'],
+            ], true),
         };
 
         $definition = self::REPORTS[$key];
@@ -745,6 +784,347 @@ class FinancialReportService
             'rows' => $rows->all(),
             'totals' => $totals,
         ];
+    }
+
+    private function accountPrefixReport(array $filters, array $prefixes, string $title): array
+    {
+        $lines = $this->linesQuery($filters['from'], $filters['to'])
+            ->where(function (Builder $inner) use ($prefixes): void {
+                foreach ($prefixes as $prefix) {
+                    $inner->orWhere('chart_of_accounts.code', 'like', $prefix.'%');
+                }
+            })
+            ->when($filters['third_party'], fn (Builder $query, string $name) => $query->where('accounting_vouchers.third_party', 'like', '%'.$name.'%'))
+            ->orderBy('chart_of_accounts.code')
+            ->orderBy('accounting_vouchers.voucher_date')
+            ->orderBy('accounting_voucher_lines.id')
+            ->get();
+
+        $rows = [];
+        $totalDebit = 0.0;
+        $totalCredit = 0.0;
+        $groupDebit = 0.0;
+        $groupCredit = 0.0;
+        $current = null;
+        $closeGroup = function () use (&$rows, &$groupDebit, &$groupCredit, &$current): void {
+            if ($current !== null) {
+                $rows[] = ['account' => 'Subtotal '.$current, 'date' => null, 'voucher' => '', 'third_party' => '', 'detail' => 'Neto (crédito - débito): '.number_format($groupCredit - $groupDebit, 2, ',', '.'), 'debit' => $groupDebit, 'credit' => $groupCredit, '_kind' => 'subtotal'];
+            }
+            $groupDebit = 0.0;
+            $groupCredit = 0.0;
+        };
+
+        foreach ($lines as $line) {
+            $label = $line->account_code.' - '.$line->account_name;
+            if ($label !== $current) {
+                $closeGroup();
+                $current = $label;
+            }
+            $groupDebit += (float) $line->debit;
+            $groupCredit += (float) $line->credit;
+            $totalDebit += (float) $line->debit;
+            $totalCredit += (float) $line->credit;
+            $rows[] = ['account' => $label, 'date' => $line->voucher_date, 'voucher' => $line->consecutive, 'third_party' => $line->voucher_third_party, 'detail' => $line->detail, 'debit' => (float) $line->debit, 'credit' => (float) $line->credit];
+        }
+        $closeGroup();
+
+        return [
+            'columns' => [
+                ['key' => 'account', 'label' => 'Cuenta', 'type' => 'text'],
+                ['key' => 'date', 'label' => 'Fecha', 'type' => 'date'],
+                ['key' => 'voucher', 'label' => 'Comprobante', 'type' => 'text'],
+                ['key' => 'third_party', 'label' => 'Tercero', 'type' => 'text'],
+                ['key' => 'detail', 'label' => 'Detalle', 'type' => 'text'],
+                ['key' => 'debit', 'label' => 'Débito', 'type' => 'money'],
+                ['key' => 'credit', 'label' => 'Crédito', 'type' => 'money'],
+            ],
+            'rows' => $rows,
+            'totals' => ['debit' => $totalDebit, 'credit' => $totalCredit],
+        ];
+    }
+
+    private function generalLedger(array $filters): array
+    {
+        $query = $this->linesBase($filters['from'], $filters['to']);
+        $this->applyAccountRange($query, $filters);
+
+        $daily = $query->reorder()
+            ->selectRaw('chart_of_accounts.code as code, chart_of_accounts.name as name, chart_of_accounts.nature as nature, accounting_vouchers.voucher_date as day, SUM(accounting_voucher_lines.debit) as debit, SUM(accounting_voucher_lines.credit) as credit')
+            ->groupBy('chart_of_accounts.code', 'chart_of_accounts.name', 'chart_of_accounts.nature', 'accounting_vouchers.voucher_date')
+            ->get()
+            ->groupBy('code');
+
+        $openings = $this->openingBalances($filters, false);
+        $rows = [];
+        $totalDebit = 0.0;
+        $totalCredit = 0.0;
+
+        foreach ($daily->sortKeys() as $code => $days) {
+            $balance = (float) ($openings[$code] ?? 0);
+            foreach ($days->groupBy(fn ($row) => substr((string) $row->day, 0, 7))->sortKeys() as $month => $entries) {
+                $debit = (float) $entries->sum('debit');
+                $credit = (float) $entries->sum('credit');
+                $opening = $balance;
+                $balance = round($balance + $this->signed($entries->first()->nature, $debit, $credit), 2);
+                $totalDebit += $debit;
+                $totalCredit += $credit;
+                $rows[] = ['account' => $code.' - '.$entries->first()->name, 'month' => $month, 'opening' => $opening, 'debit' => $debit, 'credit' => $credit, 'closing' => $balance];
+            }
+        }
+
+        return [
+            'columns' => [
+                ['key' => 'account', 'label' => 'Cuenta', 'type' => 'text'],
+                ['key' => 'month', 'label' => 'Mes', 'type' => 'text'],
+                ['key' => 'opening', 'label' => 'Saldo inicial', 'type' => 'money'],
+                ['key' => 'debit', 'label' => 'Débitos', 'type' => 'money'],
+                ['key' => 'credit', 'label' => 'Créditos', 'type' => 'money'],
+                ['key' => 'closing', 'label' => 'Saldo final', 'type' => 'money'],
+            ],
+            'rows' => $rows,
+            'totals' => ['debit' => $totalDebit, 'credit' => $totalCredit],
+        ];
+    }
+
+    private function inventoryValued(array $filters): array
+    {
+        $search = $filters['item'] ?? null;
+        $total = 0.0;
+        $rows = Item::query()
+            ->where('type', 'producto')
+            ->when($search, fn (Builder $query, string $term) => $query->where(fn (Builder $inner) => $inner->where('name', 'like', '%'.$term.'%')->orWhere('code', 'like', '%'.$term.'%')))
+            ->orderBy('name')
+            ->get()
+            ->map(function (Item $item) use (&$total): array {
+                $cost = (float) ($item->average_cost ?? $item->purchase_price ?? 0);
+                $value = round($item->stock * $cost, 2);
+                $total += $value;
+
+                return ['code' => $item->code, 'name' => $item->name, 'stock' => (int) $item->stock, 'cost' => $cost, 'value' => $value];
+            })->all();
+
+        return [
+            'columns' => [
+                ['key' => 'code', 'label' => 'Código', 'type' => 'text'],
+                ['key' => 'name', 'label' => 'Producto', 'type' => 'text'],
+                ['key' => 'stock', 'label' => 'Existencias', 'type' => 'int'],
+                ['key' => 'cost', 'label' => 'Costo unitario', 'type' => 'money'],
+                ['key' => 'value', 'label' => 'Valor total', 'type' => 'money'],
+            ],
+            'rows' => $rows,
+            'totals' => ['value' => $total],
+        ];
+    }
+
+    private function kardex(array $filters): array
+    {
+        $search = $filters['item'] ?? null;
+        $rows = InventoryMovement::query()
+            ->join('items', 'items.id', '=', 'inventory_movements.item_id')
+            ->whereDate('inventory_movements.created_at', '>=', $filters['from'])
+            ->whereDate('inventory_movements.created_at', '<=', $filters['to'])
+            ->when($search, fn (Builder $query, string $term) => $query->where(fn (Builder $inner) => $inner->where('items.name', 'like', '%'.$term.'%')->orWhere('items.code', 'like', '%'.$term.'%')))
+            ->orderBy('items.name')
+            ->orderBy('inventory_movements.id')
+            ->select('inventory_movements.type', 'inventory_movements.quantity', 'inventory_movements.stock_before', 'inventory_movements.stock_after', 'inventory_movements.reason', 'inventory_movements.created_at', 'items.name as item_name', 'items.code as item_code')
+            ->get()
+            ->map(fn ($movement): array => [
+                'date' => $movement->created_at,
+                'product' => trim($movement->item_code.' '.$movement->item_name),
+                'type' => $movement->type,
+                'quantity' => (int) $movement->quantity,
+                'before' => (int) $movement->stock_before,
+                'after' => (int) $movement->stock_after,
+                'reason' => $movement->reason,
+            ])->all();
+
+        return [
+            'columns' => [
+                ['key' => 'date', 'label' => 'Fecha', 'type' => 'date'],
+                ['key' => 'product', 'label' => 'Producto', 'type' => 'text'],
+                ['key' => 'type', 'label' => 'Movimiento', 'type' => 'text'],
+                ['key' => 'quantity', 'label' => 'Cantidad', 'type' => 'int'],
+                ['key' => 'before', 'label' => 'Saldo anterior', 'type' => 'int'],
+                ['key' => 'after', 'label' => 'Saldo final', 'type' => 'int'],
+                ['key' => 'reason', 'label' => 'Motivo', 'type' => 'text'],
+            ],
+            'rows' => $rows,
+            'totals' => [],
+        ];
+    }
+
+    private function payrollSummary(array $filters): array
+    {
+        $money = ['salary', 'health_employee', 'pension_employee', 'solidarity_employee', 'withholding', 'net_pay', 'health_employer', 'pension_employer', 'arl_employer', 'parafiscals', 'employer_cost'];
+        $totals = array_fill_keys($money, 0.0);
+        $name = $filters['third_party'];
+
+        $rows = PayrollLine::query()
+            ->join('payroll_runs', 'payroll_runs.id', '=', 'payroll_lines.payroll_run_id')
+            ->join('third_parties', 'third_parties.id', '=', 'payroll_lines.third_party_id')
+            ->where('payroll_runs.company_id', session('company_id'))
+            ->whereDate('payroll_runs.payment_date', '>=', $filters['from'])
+            ->whereDate('payroll_runs.payment_date', '<=', $filters['to'])
+            ->when($name, fn (Builder $query, string $term) => $query->where(fn (Builder $inner) => $inner->where('third_parties.name', 'like', '%'.$term.'%')->orWhere('third_parties.document', 'like', '%'.$term.'%')))
+            ->orderBy('payroll_runs.period')
+            ->orderBy('third_parties.name')
+            ->select('payroll_lines.*', 'payroll_runs.period', 'third_parties.name as employee_name', 'third_parties.document as employee_document')
+            ->get()
+            ->map(function ($line) use ($money, &$totals): array {
+                $row = ['period' => $line->period, 'employee' => $line->employee_name, 'document' => $line->employee_document];
+                foreach ($money as $column) {
+                    $row[$column] = (float) $line->{$column};
+                    $totals[$column] += $row[$column];
+                }
+
+                return $row;
+            })->all();
+
+        return [
+            'columns' => [
+                ['key' => 'period', 'label' => 'Periodo', 'type' => 'text'],
+                ['key' => 'employee', 'label' => 'Empleado', 'type' => 'text'],
+                ['key' => 'document', 'label' => 'Documento', 'type' => 'text'],
+                ['key' => 'salary', 'label' => 'Salario devengado', 'type' => 'money'],
+                ['key' => 'health_employee', 'label' => 'Salud empleado', 'type' => 'money'],
+                ['key' => 'pension_employee', 'label' => 'Pensión empleado', 'type' => 'money'],
+                ['key' => 'solidarity_employee', 'label' => 'Fondo solidaridad', 'type' => 'money'],
+                ['key' => 'withholding', 'label' => 'Retención en la fuente', 'type' => 'money'],
+                ['key' => 'net_pay', 'label' => 'Neto pagado', 'type' => 'money'],
+                ['key' => 'health_employer', 'label' => 'Salud empleador', 'type' => 'money'],
+                ['key' => 'pension_employer', 'label' => 'Pensión empleador', 'type' => 'money'],
+                ['key' => 'arl_employer', 'label' => 'ARL', 'type' => 'money'],
+                ['key' => 'parafiscals', 'label' => 'Parafiscales', 'type' => 'money'],
+                ['key' => 'employer_cost', 'label' => 'Costo total empleador', 'type' => 'money'],
+            ],
+            'rows' => $rows,
+            'totals' => $totals,
+        ];
+    }
+
+    private function cashFlow(array $filters): array
+    {
+        $methods = $this->cashBankMethods();
+        $accountIds = $methods->pluck('chart_of_account_id')->unique()->values()->all();
+        $balance = (float) $methods->sum(fn (PaymentMethod $method) => $this->balanceBefore($method->chart_of_account_id, $filters['from']));
+        $rows = [];
+        $totalIn = 0.0;
+        $totalOut = 0.0;
+
+        $monthly = $accountIds === [] ? collect() : $this->linesBase($filters['from'], $filters['to'])
+            ->whereIn('accounting_voucher_lines.chart_of_account_id', $accountIds)
+            ->selectRaw('accounting_vouchers.voucher_date as day, SUM(accounting_voucher_lines.debit) as debit, SUM(accounting_voucher_lines.credit) as credit')
+            ->groupBy('accounting_vouchers.voucher_date')
+            ->get()
+            ->groupBy(fn ($row) => substr((string) $row->day, 0, 7))
+            ->sortKeys();
+
+        foreach ($monthly as $month => $days) {
+            $in = (float) $days->sum('debit');
+            $out = (float) $days->sum('credit');
+            $balance = round($balance + $in - $out, 2);
+            $totalIn += $in;
+            $totalOut += $out;
+            $rows[] = ['period' => $month, 'kind' => 'Real', 'inflow' => $in, 'outflow' => $out, 'net' => $in - $out, 'balance' => $balance];
+        }
+
+        $cutoff = Carbon::parse($filters['to'])->endOfDay();
+        $buckets = ['Vencido a la fecha' => ['in' => 0.0, 'out' => 0.0]];
+        foreach (range(1, 6) as $offset) {
+            $buckets[$cutoff->copy()->addMonthsNoOverflow($offset)->format('Y-m')] = ['in' => 0.0, 'out' => 0.0];
+        }
+        $buckets['Posterior'] = ['in' => 0.0, 'out' => 0.0];
+
+        foreach (['receivable' => 'in', 'payable' => 'out'] as $side => $direction) {
+            foreach ($this->portfolio($side, $filters, false)['rows'] as $document) {
+                $due = Carbon::parse($document['due_date']);
+                $bucket = $due->lte($cutoff) ? 'Vencido a la fecha' : $due->format('Y-m');
+                $bucket = array_key_exists($bucket, $buckets) ? $bucket : 'Posterior';
+                $buckets[$bucket][$direction] += (float) $document['balance'];
+            }
+        }
+
+        foreach ($buckets as $label => $amounts) {
+            if ($amounts['in'] == 0.0 && $amounts['out'] == 0.0) {
+                continue;
+            }
+            $balance = round($balance + $amounts['in'] - $amounts['out'], 2);
+            $rows[] = ['period' => $label, 'kind' => 'Proyectado', 'inflow' => $amounts['in'], 'outflow' => $amounts['out'], 'net' => $amounts['in'] - $amounts['out'], 'balance' => $balance];
+        }
+
+        return [
+            'columns' => [
+                ['key' => 'period', 'label' => 'Periodo', 'type' => 'text'],
+                ['key' => 'kind', 'label' => 'Tipo', 'type' => 'text'],
+                ['key' => 'inflow', 'label' => 'Ingresos / cobros', 'type' => 'money'],
+                ['key' => 'outflow', 'label' => 'Egresos / pagos', 'type' => 'money'],
+                ['key' => 'net', 'label' => 'Flujo neto', 'type' => 'money'],
+                ['key' => 'balance', 'label' => 'Saldo acumulado', 'type' => 'money'],
+            ],
+            'rows' => $rows,
+            'totals' => [],
+        ];
+    }
+
+    /**
+     * Totales por tercero a partir de prefijos de cuentas PUC; es un insumo preparatorio, no el formato oficial de la DIAN.
+     *
+     * @param  array<string, array{0: string, 1: list<string>, 2: string}>  $metrics
+     */
+    private function exogenous(array $filters, array $metrics, bool $cumulative = false): array
+    {
+        $bindings = [];
+        $selects = [];
+        foreach ($metrics as $key => [$label, $prefixes, $mode]) {
+            $conditions = implode(' OR ', array_fill(0, count($prefixes), 'chart_of_accounts.code LIKE ?'));
+            foreach ($prefixes as $prefix) {
+                $bindings[] = $prefix.'%';
+            }
+            $expression = match ($mode) {
+                'debit' => 'accounting_voucher_lines.debit',
+                'credit' => 'accounting_voucher_lines.credit',
+                'net_debit' => '(accounting_voucher_lines.debit - accounting_voucher_lines.credit)',
+                default => '(accounting_voucher_lines.credit - accounting_voucher_lines.debit)',
+            };
+            $selects[] = "SUM(CASE WHEN ({$conditions}) THEN {$expression} ELSE 0 END) as m_{$key}";
+        }
+
+        $results = $this->linesBase($cumulative ? '1900-01-01' : $filters['from'], $filters['to'])
+            ->whereNotNull('accounting_vouchers.third_party')
+            ->where('accounting_vouchers.third_party', '!=', '')
+            ->reorder()
+            ->selectRaw('accounting_vouchers.third_party as party, '.implode(', ', $selects), $bindings)
+            ->groupBy('accounting_vouchers.third_party')
+            ->orderBy('accounting_vouchers.third_party')
+            ->get();
+
+        $documents = ThirdParty::query()->whereIn('name', $results->pluck('party'))->get()
+            ->mapWithKeys(fn (ThirdParty $party) => [$party->name => trim($party->document.($party->verification_digit ? '-'.$party->verification_digit : ''))]);
+
+        $totals = array_fill_keys(array_keys($metrics), 0.0);
+        $rows = [];
+        foreach ($results as $result) {
+            $row = ['document' => $documents[$result->party] ?? 'Sin documento', 'third_party' => $result->party];
+            $hasValue = false;
+            foreach (array_keys($metrics) as $key) {
+                $row[$key] = round((float) $result->{'m_'.$key}, 2);
+                $totals[$key] += $row[$key];
+                $hasValue = $hasValue || abs($row[$key]) >= 0.005;
+            }
+            if ($hasValue) {
+                $rows[] = $row;
+            }
+        }
+
+        $columns = [
+            ['key' => 'document', 'label' => 'NIT / documento', 'type' => 'text'],
+            ['key' => 'third_party', 'label' => 'Tercero', 'type' => 'text'],
+        ];
+        foreach ($metrics as $key => [$label]) {
+            $columns[] = ['key' => $key, 'label' => $label, 'type' => 'money'];
+        }
+
+        return ['columns' => $columns, 'rows' => $rows, 'totals' => $totals];
     }
 
     private function linesBase(string $from, string $to): Builder

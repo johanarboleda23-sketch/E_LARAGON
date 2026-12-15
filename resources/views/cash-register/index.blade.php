@@ -143,10 +143,28 @@
                                 <tbody class="divide-y divide-[#e6ede8]">
                                     @foreach ($dailySaleMovements as $movement)
                                         <tr>
-                                            <td class="p-3 font-semibold text-[#192522]">{{ $movement->sale?->invoice_number ?? 'Factura eliminada' }}</td>
+                                            <td class="p-3 font-semibold text-[#192522]">
+                                                @if ($movement->sale)
+                                                    <details>
+                                                        <summary class="cursor-pointer text-[#227c70]">{{ $movement->sale->invoice_number }}</summary>
+                                                        <div class="mt-2 min-w-72 rounded-lg bg-[#f8faf8] p-3 font-normal text-[#364640]">
+                                                            <p>Total factura: <strong>${{ number_format((float) $movement->sale->total, 2) }}</strong></p>
+                                                            <p class="mt-2 font-bold">Pagos registrados</p>
+                                                            @forelse ($movement->sale->payments as $payment)
+                                                                <p>{{ $payment->paymentMethod?->name ?? $movement->paymentMethod?->name ?? $payment->method ?? 'Sin identificar' }} · ${{ number_format((float) $payment->amount, 2) }}</p>
+                                                            @empty
+                                                                <p>Sin pagos recibidos</p>
+                                                            @endforelse
+                                                            <p class="mt-2 font-bold">Saldo a crédito: ${{ number_format($movement->sale->balanceDue((float) $movement->sale->total), 2) }}</p>
+                                                        </div>
+                                                    </details>
+                                                @else
+                                                    Factura eliminada
+                                                @endif
+                                            </td>
                                             <td class="p-3 text-[#364640]">{{ $movement->sale?->customer_name ?? '—' }}</td>
-                                            <td class="p-3 text-[#364640]">{{ match ($movement->payment_method) { 'cash' => 'Efectivo', 'bank' => 'Banco', 'credit' => 'Crédito', default => $movement->payment_method } }}</td>
-                                            <td class="p-3 text-right font-semibold text-[#192522]">${{ number_format((float) $movement->amount, 2) }}</td>
+                                            <td class="p-3 text-[#364640]">{{ $movement->sale?->payments->pluck('paymentMethod.name')->filter()->unique()->join(', ') ?: ($movement->paymentMethod?->name ?? match ($movement->payment_method) { 'cash' => 'Efectivo', 'bank' => 'Banco', 'credit' => 'Crédito', default => $movement->payment_method }) }}</td>
+                                            <td class="p-3 text-right font-semibold text-[#192522]">${{ number_format((float) ($movement->sale?->total ?? $movement->amount), 2) }}</td>
                                         </tr>
                                     @endforeach
                                 </tbody>
@@ -258,7 +276,7 @@
                                         <th class="p-3">Factura / cliente / productos</th>
                                         <th class="p-3 text-right">Valor</th>
                                         <th class="p-3">Acción</th>
-                                        <th class="p-3">Forma de cobro</th>
+                                        <th class="p-3">Forma de pago</th>
                                         <th class="p-3 text-right">Monto</th>
                                     </tr>
                                 </thead>
@@ -309,10 +327,29 @@
                                                 </select>
                                             </td>
                                             <td class="p-3">
-                                                <select name="stops[{{ $stop->id }}][collection_method]" onchange="calculateTotals()" class="settlement-method w-44 rounded-lg border-[#cbd6cf] text-xs">
+                                                <select name="stops[{{ $stop->id }}][payment_method_id]" onchange="syncSettlementMethod(this); calculateTotals()" class="settlement-method w-52 rounded-lg border-[#cbd6cf] text-xs">
                                                     <option value="">Usar acción elegida</option>
-                                                    <option value="1105">1105 Efectivo</option>
-                                                    <option value="1120">1120 Banco</option>
+                                                    @foreach ($paymentMethods as $paymentMethod)
+                                                        @php
+                                                            $selectedMethodId = $stop->payment_method_id ?? $stop->sale?->payment_method_id;
+                                                            $methodName = \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii($paymentMethod->name));
+                                                            $accountCode = $paymentMethod->account?->code;
+                                                            $isCreditMethod = ($accountCode && str_starts_with($accountCode, '1305')) || str_contains($methodName, 'credito');
+                                                            $hasPostingAccount = $paymentMethod->account?->active
+                                                                && $paymentMethod->account?->allows_posting
+                                                                && in_array((int) $paymentMethod->account?->class, [1, 2], true);
+                                                            $hasSupportedFallback = $paymentMethod->is_cash || \Illuminate\Support\Str::contains($methodName, ['efectivo', 'caja', 'banco', 'transfer', 'tarjeta', 'pse', 'credito']);
+                                                            $canSettleWithMethod = $hasPostingAccount || $hasSupportedFallback;
+                                                        @endphp
+                                                        <option
+                                                            value="{{ $paymentMethod->id }}"
+                                                            data-account-code="{{ $paymentMethod->account?->code }}"
+                                                            data-is-cash="{{ $paymentMethod->is_cash ? '1' : '0' }}"
+                                                            data-is-credit="{{ $isCreditMethod ? '1' : '0' }}"
+                                                            @disabled(! $canSettleWithMethod)
+                                                            @selected((string) $selectedMethodId === (string) $paymentMethod->id)
+                                                        >{{ $paymentMethod->name }}{{ $paymentMethod->account ? ' · '.$paymentMethod->account->code : ($canSettleWithMethod ? '' : ' · Configurar cuenta PUC') }}</option>
+                                                    @endforeach
                                                 </select>
                                             </td>
                                             <td class="p-3 text-right">
@@ -364,6 +401,10 @@
                             <div class="rounded-xl border-l-4 border-[#71807a] bg-white p-4 shadow-sm">
                                 <p class="text-[10px] font-bold uppercase text-[#71807a]">Ventas a crédito</p>
                                 <p class="text-lg font-black text-[#52635b]" id="lblTotalCredit">$0.00</p>
+                            </div>
+                            <div class="rounded-xl border-l-4 border-amber-500 bg-white p-4 shadow-sm">
+                                <p class="text-[10px] font-bold uppercase text-[#71807a]">Otros pagos / anticipos</p>
+                                <p class="text-lg font-black text-amber-700" id="lblTotalOther">$0.00</p>
                             </div>
                             <div class="rounded-xl border-l-4 border-[#b65338] bg-white p-4 shadow-sm">
                                 <p class="text-[10px] font-bold uppercase text-[#71807a]">Total gastos</p>
@@ -536,7 +577,7 @@
                     </div>
                     <div class="mt-4 overflow-x-auto rounded-xl border border-[#e6ede8]">
                         <table class="w-full min-w-[640px] text-left text-xs">
-                            <thead class="bg-[#f4f8f5] text-[10px] uppercase tracking-wider text-[#52635b]"><tr><th class="p-3">Fecha</th><th class="p-3">Base</th><th class="p-3">Esperado</th><th class="p-3">Contado</th><th class="p-3">Diferencia</th><th class="p-3">Gastos</th></tr></thead>
+                            <thead class="bg-[#f4f8f5] text-[10px] uppercase tracking-wider text-[#52635b]"><tr><th class="p-3">Fecha</th><th class="p-3">Base</th><th class="p-3">Esperado</th><th class="p-3">Contado</th><th class="p-3">Diferencia</th><th class="p-3">Gastos</th><th class="p-3">Legalización</th></tr></thead>
                             <tbody>
                                 @php foreach ($recentSessions as $session): @endphp
                                     <tr class="border-b border-[#e6ede8] transition last:border-0 hover:bg-[#f8faf8]">
@@ -546,6 +587,13 @@
                                         <td class="p-3">${{ number_format($session->counted_cash, 2) }}</td>
                                         <td class="p-3 font-bold">${{ number_format($session->difference, 2) }}</td>
                                         <td class="p-3">${{ number_format($session->cash_out, 2) }}</td>
+                                        <td class="p-3">
+                                            @if ($session->accountingVoucher)
+                                                <a href="{{ route('cash-register.index', ['fund_type' => $fundType, 'preview' => $session->accountingVoucher->id]) }}" class="font-bold text-[#227c70]">{{ $session->accountingVoucher->consecutive }}</a>
+                                            @else
+                                                <span class="text-[#71807a]">Sin diferencia</span>
+                                            @endif
+                                        </td>
                                     </tr>
                                 @php endforeach; @endphp
                             </tbody>
@@ -597,17 +645,22 @@
             let cash = 0;
             let bank = 0;
             let credit = 0;
+            let other = 0;
             let expenses = 0;
             document.querySelectorAll('#settlementTable tbody tr').forEach(row => {
                 const action = row.querySelector('.settlement-type')?.value;
                 const amount = Number(row.querySelector('.settlement-amount')?.value || 0);
-                const collectionMethod = row.querySelector('.settlement-method')?.value;
-                if (action === '1105' || (action === 'collection' && collectionMethod === '1105')) {
-                    cash += amount;
-                } else if (action === '1120' || (action === 'collection' && collectionMethod === '1120')) {
-                    bank += amount;
-                } else if (action === '1305') {
+                const methodType = settlementMethodType(row);
+                if (action === '1305') {
                     credit += Number(row.cells[1]?.innerText.replace(/[^\d,.-]/g, '').replaceAll(',', '') || 0);
+                } else if (action === 'collection') {
+                    if (methodType === 'cash') cash += amount;
+                    if (methodType === 'bank') bank += amount;
+                } else if (action === '1105' || action === '1120') {
+                    const selectedType = methodType || (action === '1105' ? 'cash' : 'bank');
+                    if (selectedType === 'cash') cash += amount;
+                    if (selectedType === 'bank') bank += amount;
+                    if (selectedType === 'other') other += amount;
                 } else if (action === 'exchange') {
                     let returnedValue = 0;
                     row.querySelectorAll('.return-quantity').forEach(input => {
@@ -621,9 +674,9 @@
                     const difference = replacementPrice * replacementQuantity - returnedValue;
                     const differenceLabel = row.querySelector('.exchange-difference');
                     if (differenceLabel) differenceLabel.innerText = (difference < 0 ? '-$' : '$') + Math.abs(difference).toFixed(2);
-                    if (difference > 0 && collectionMethod === '1105') cash += difference;
-                    if (difference > 0 && collectionMethod === '1120') bank += difference;
-                    if (difference < 0 && collectionMethod === '1105') cash += difference;
+                    if (difference > 0 && methodType === 'cash') cash += difference;
+                    if (difference > 0 && methodType === 'bank') bank += difference;
+                    if (difference < 0 && methodType === 'cash') cash += difference;
                 }
             });
             document.querySelectorAll('.expense-amount').forEach(input => expenses += Number(input.value || 0));
@@ -632,10 +685,31 @@
             document.getElementById('lblTotalCash').innerText = '$' + cash.toFixed(2);
             document.getElementById('lblTotalBank').innerText = '$' + bank.toFixed(2);
             document.getElementById('lblTotalCredit').innerText = '$' + credit.toFixed(2);
+            document.getElementById('lblTotalOther').innerText = '$' + other.toFixed(2);
             document.getElementById('lblTotalExpenses').innerText = '-$' + expenses.toFixed(2);
             document.getElementById('lblExpectedCash').innerText = '$' + expected.toFixed(2);
             const counted = Number(document.getElementById('countedCash')?.value || 0);
             document.getElementById('lblDifference').innerText = (counted - expected >= 0 ? '+' : '') + '$' + (counted - expected).toFixed(2);
+        }
+
+        function settlementMethodType(row) {
+            const option = row.querySelector('.settlement-method')?.selectedOptions[0];
+            if (!option?.value) return null;
+            if (option.dataset.isCredit === '1') return 'credit';
+            if (option.dataset.isCash === '1' || option.dataset.accountCode?.startsWith('1105')) return 'cash';
+            if (option.dataset.accountCode?.startsWith('11')) return 'bank';
+            if (option.value === '1105') return 'cash';
+            if (option.value === '1120') return 'bank';
+            if (option.dataset.accountCode) return 'other';
+            return null;
+        }
+
+        function syncSettlementMethod(select) {
+            const row = select.closest('tr');
+            const action = row?.querySelector('.settlement-type');
+            const methodType = settlementMethodType(row);
+            if (!action || !methodType || action.value === 'collection') return;
+            action.value = methodType === 'credit' ? '1305' : (methodType === 'cash' ? '1105' : '1120');
         }
 
         function updateClosingSummary() {
@@ -806,6 +880,7 @@
             document.getElementById('supplierProvider')?.addEventListener('change', loadSupplierInvoices);
             document.getElementById('supplierInvoice')?.addEventListener('change', updateSupplierPaymentBalance);
             document.querySelectorAll('.replacement-item-select').forEach(syncReplacementUnits);
+            document.querySelectorAll('.settlement-method').forEach(syncSettlementMethod);
             document.addEventListener('change', (event) => {
                 if (event.target.matches('.replacement-item-select')) {
                     syncReplacementUnits(event.target);

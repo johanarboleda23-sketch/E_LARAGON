@@ -31,4 +31,9 @@ class CashRegisterMovement extends Model
     {
         return $this->belongsTo(Payment::class);
     }
+
+    public function paymentMethod(): BelongsTo
+    {
+        return $this->belongsTo(PaymentMethod::class);
+    }
 }

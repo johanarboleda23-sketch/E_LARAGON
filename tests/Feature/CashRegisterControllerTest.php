@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AccountingPeriod;
 use App\Models\AccountingVoucher;
 use App\Models\CashRegisterExpense;
 use App\Models\CashRegisterMovement;
@@ -221,6 +222,57 @@ class CashRegisterControllerTest extends TestCase
         $this->assertDatabaseCount('accounting_vouchers', 1);
     }
 
+    public function test_daily_invoice_details_show_each_payment_method_and_remaining_credit_balance(): void
+    {
+        $company = $this->authenticateWithCompany();
+        $cashAccount = $this->createAccount('1105', 'Caja', $company);
+        $bankAccount = $this->createAccount('111005', 'Banco Davivienda', $company);
+        $this->createAccount('1305', 'Clientes', $company);
+        $cashMethod = $this->createPaymentMethod($company, 'Efectivo', $cashAccount, true);
+        $bankMethod = $this->createPaymentMethod($company, 'Davivienda empresarial', $bankAccount);
+        $sale = $this->createSale('FACT-PAGOS-MIXTOS', 300);
+        $sale->update(['payment_method_id' => $cashMethod->id]);
+        $sale->payments()->createMany([
+            [
+                'amount' => 100,
+                'payment_date' => now()->toDateString(),
+                'payment_method_id' => $cashMethod->id,
+                'method' => '1105',
+            ],
+            [
+                'amount' => 100,
+                'payment_date' => now()->toDateString(),
+                'payment_method_id' => $bankMethod->id,
+                'method' => '111005',
+            ],
+        ]);
+        $session = $this->openSession(500);
+
+        $this->post(route('cash-register.daily-sales.import', $session), [
+            'sale_date' => now()->toDateString(),
+        ])->assertRedirect();
+
+        $this->assertSame(600.0, (float) $session->fresh()->expected_cash);
+        $this->assertDatabaseHas('cash_register_movements', [
+            'sale_id' => $sale->id,
+            'payment_method_id' => $cashMethod->id,
+            'payment_method' => 'cash',
+            'amount' => 100,
+        ]);
+        $this->assertDatabaseHas('cash_register_movements', [
+            'sale_id' => $sale->id,
+            'payment_method_id' => $bankMethod->id,
+            'payment_method' => 'bank',
+            'amount' => 100,
+        ]);
+        $this->get(route('cash-register.index'))
+            ->assertSeeText('FACT-PAGOS-MIXTOS')
+            ->assertSeeText('Pagos registrados')
+            ->assertSeeText('Efectivo')
+            ->assertSeeText('Davivienda empresarial')
+            ->assertSeeText('Saldo a crédito: $100.00');
+    }
+
     public function test_daily_sales_import_rejects_dates_before_the_open_session(): void
     {
         $this->authenticateWithCompany();
@@ -382,7 +434,9 @@ class CashRegisterControllerTest extends TestCase
 
     public function test_a_shortage_is_recorded_as_a_negative_difference(): void
     {
-        $this->authenticateWithCompany();
+        $company = $this->authenticateWithCompany();
+        $cashAccount = $this->createAccount('1105', 'Caja', $company);
+        $shortageAccount = $this->createAccount('5195', 'Gastos diversos', $company);
 
         $this->post(route('cash-register.open'), [
             'fund_type' => 'menor',
@@ -395,6 +449,61 @@ class CashRegisterControllerTest extends TestCase
         ])->assertRedirect();
 
         $this->assertSame(-5000.0, (float) $session->fresh()->difference);
+        $voucher = $session->fresh()->accountingVoucher;
+        $this->assertNotNull($voucher);
+        $this->assertSame('legalizacion_caja', $voucher->voucher_type);
+        $this->assertMatchesRegularExpression('/^LC-\d{4}-\d{4}$/', $voucher->consecutive);
+        $this->assertDatabaseHas('accounting_voucher_lines', [
+            'accounting_voucher_id' => $voucher->id,
+            'chart_of_account_id' => $shortageAccount->id,
+            'debit' => 5000,
+        ]);
+        $this->assertDatabaseHas('accounting_voucher_lines', [
+            'accounting_voucher_id' => $voucher->id,
+            'chart_of_account_id' => $cashAccount->id,
+            'credit' => 5000,
+        ]);
+    }
+
+    public function test_a_surplus_is_legalized_with_a_balanced_accounting_voucher(): void
+    {
+        $company = $this->authenticateWithCompany();
+        $cashAccount = $this->createAccount('1105', 'Caja', $company);
+        $surplusAccount = $this->createAccount('4205', 'Otras ventas', $company);
+        $session = $this->openSession(50000);
+
+        $this->post(route('cash-register.close', $session), [
+            'counted_cash' => 52000,
+        ])->assertRedirect();
+
+        $voucher = $session->fresh()->accountingVoucher;
+        $this->assertNotNull($voucher);
+        $this->assertMatchesRegularExpression('/^LC-\d{4}-\d{4}$/', $voucher->consecutive);
+        $this->assertSame(2000.0, (float) $voucher->total_debit);
+        $this->assertSame(2000.0, (float) $voucher->total_credit);
+        $this->assertDatabaseHas('accounting_voucher_lines', [
+            'accounting_voucher_id' => $voucher->id,
+            'chart_of_account_id' => $cashAccount->id,
+            'debit' => 2000,
+        ]);
+        $this->assertDatabaseHas('accounting_voucher_lines', [
+            'accounting_voucher_id' => $voucher->id,
+            'chart_of_account_id' => $surplusAccount->id,
+            'credit' => 2000,
+        ]);
+    }
+
+    public function test_a_balanced_cash_count_does_not_create_a_duplicate_accounting_voucher(): void
+    {
+        $this->authenticateWithCompany();
+        $session = $this->openSession(50000);
+
+        $this->post(route('cash-register.close', $session), [
+            'counted_cash' => 50000,
+        ])->assertRedirect();
+
+        $this->assertNull($session->fresh()->accounting_voucher_id);
+        $this->assertDatabaseCount('accounting_vouchers', 0);
     }
 
     public function test_cash_and_bank_settlements_are_accounted_but_only_cash_increases_expected_cash(): void
@@ -423,6 +532,151 @@ class CashRegisterControllerTest extends TestCase
         $this->assertDatabaseCount('accounting_vouchers', 2);
         $this->assertSame(160000.0, (float) $session->fresh()->expected_cash);
         $this->assertSame(60000.0, (float) $session->fresh()->cash_in);
+    }
+
+    public function test_batch_settlement_uses_the_selected_payment_method_and_its_puc_account(): void
+    {
+        $company = $this->authenticateWithCompany();
+        $bankAccount = $this->createAccount('111005', 'Banco Davivienda', $company);
+        $this->createAccount('1305', 'Clientes', $company);
+        $paymentMethod = $this->createPaymentMethod($company, 'Davivienda empresarial', $bankAccount);
+        $route = $this->createRoute();
+        $sale = $this->createSale('FAC-BANCO-PERSONALIZADO', 1250);
+        $stop = $this->createStop($route, $sale);
+        $session = $this->openSession(700);
+
+        $this->post(route('cash-register.settle-batch'), [
+            'route_id' => $route->id,
+            'session_id' => $session->id,
+            'stops' => [
+                $stop->id => [
+                    'payment_action' => '1120',
+                    'payment_method_id' => $paymentMethod->id,
+                    'amount_paid' => 1250,
+                ],
+            ],
+        ])->assertRedirect();
+
+        $movement = CashRegisterMovement::query()->where('delivery_stop_id', $stop->id)->firstOrFail();
+        $this->assertSame($paymentMethod->id, $movement->payment_method_id);
+        $this->assertSame('bank', $movement->payment_method);
+        $this->assertSame(700.0, (float) $session->fresh()->expected_cash);
+        $this->assertDatabaseHas('accounting_voucher_lines', [
+            'accounting_voucher_id' => $movement->accounting_voucher_id,
+            'chart_of_account_id' => $bankAccount->id,
+            'debit' => 1250,
+        ]);
+        $this->get(route('cash-register.index', ['route_id' => $route->id]))
+            ->assertSeeText('Davivienda empresarial');
+    }
+
+    public function test_credit_payment_method_keeps_the_invoice_balance_out_of_cash(): void
+    {
+        $company = $this->authenticateWithCompany();
+        $creditAccount = $this->createAccount('1305', 'Clientes', $company);
+        $paymentMethod = $this->createPaymentMethod($company, 'Crédito clientes', $creditAccount);
+        $route = $this->createRoute();
+        $sale = $this->createSale('FAC-CREDITO-LOTE', 900);
+        $stop = $this->createStop($route, $sale);
+        $session = $this->openSession(700);
+
+        $this->post(route('cash-register.settle-batch'), [
+            'route_id' => $route->id,
+            'session_id' => $session->id,
+            'stops' => [
+                $stop->id => [
+                    'payment_action' => '1105',
+                    'payment_method_id' => $paymentMethod->id,
+                    'amount_paid' => 0,
+                ],
+            ],
+        ])->assertRedirect();
+
+        $movement = CashRegisterMovement::query()->where('delivery_stop_id', $stop->id)->firstOrFail();
+        $this->assertSame('credit', $movement->payment_method);
+        $this->assertSame(900.0, (float) $movement->amount);
+        $this->assertSame($paymentMethod->id, $movement->payment_method_id);
+        $this->assertSame(700.0, (float) $session->fresh()->expected_cash);
+        $this->assertDatabaseCount('payments', 0);
+    }
+
+    public function test_advance_payment_uses_its_puc_account_without_increasing_cash(): void
+    {
+        $company = $this->authenticateWithCompany();
+        $advanceAccount = $this->createAccount('2805', 'Anticipos recibidos', $company);
+        $receivableAccount = $this->createAccount('1305', 'Clientes', $company);
+        $paymentMethod = $this->createPaymentMethod($company, 'Aplicación de anticipo', $advanceAccount);
+        $route = $this->createRoute();
+        $sale = $this->createSale('FAC-ANTICIPO', 400);
+        $stop = $this->createStop($route, $sale);
+        $session = $this->openSession(700);
+
+        $this->post(route('cash-register.settle-batch'), [
+            'route_id' => $route->id,
+            'session_id' => $session->id,
+            'stops' => [
+                $stop->id => [
+                    'payment_action' => '1120',
+                    'payment_method_id' => $paymentMethod->id,
+                    'amount_paid' => 400,
+                ],
+            ],
+        ])->assertRedirect();
+
+        $movement = CashRegisterMovement::query()->where('delivery_stop_id', $stop->id)->firstOrFail();
+        $this->assertSame('other', $movement->payment_method);
+        $this->assertSame(400.0, (float) $movement->amount);
+        $this->assertSame(700.0, (float) $session->fresh()->expected_cash);
+        $this->assertDatabaseHas('accounting_voucher_lines', [
+            'accounting_voucher_id' => $movement->accounting_voucher_id,
+            'chart_of_account_id' => $advanceAccount->id,
+            'debit' => 400,
+        ]);
+        $this->assertDatabaseHas('accounting_voucher_lines', [
+            'accounting_voucher_id' => $movement->accounting_voucher_id,
+            'chart_of_account_id' => $receivableAccount->id,
+            'credit' => 400,
+        ]);
+    }
+
+    public function test_selected_cash_method_cannot_bypass_a_closed_accounting_period(): void
+    {
+        $company = $this->authenticateWithCompany();
+        $bankAccount = $this->createAccount('111005', 'Banco Davivienda', $company);
+        $this->createAccount('1305', 'Clientes', $company);
+        $paymentMethod = $this->createPaymentMethod($company, 'Davivienda empresarial', $bankAccount);
+        $route = $this->createRoute();
+        $sale = $this->createSale('FAC-PERIODO-CERRADO', 500);
+        $stop = $this->createStop($route, $sale);
+        $session = $this->openSession(700);
+        $periodStart = now()->startOfMonth();
+        AccountingPeriod::create([
+            'company_id' => $company->id,
+            'period_type' => 'month',
+            'period_key' => now()->format('Y-m'),
+            'period_start' => $periodStart->toDateString(),
+            'period_end' => now()->endOfMonth()->toDateString(),
+            'status' => 'closed',
+            'locked_modules' => ['income'],
+            'closed_at' => now(),
+        ]);
+
+        $this->post(route('cash-register.settle-batch'), [
+            'route_id' => $route->id,
+            'session_id' => $session->id,
+            'stops' => [
+                $stop->id => [
+                    'payment_action' => '1305',
+                    'payment_method_id' => $paymentMethod->id,
+                    'amount_paid' => 500,
+                ],
+            ],
+        ])->assertStatus(409);
+
+        $this->assertDatabaseCount('payments', 0);
+        $this->assertDatabaseCount('cash_register_movements', 0);
+        $this->assertSame('open', $session->fresh()->status);
+        $this->assertSame(700.0, (float) $session->fresh()->opening_balance);
     }
 
     public function test_partial_return_of_an_internal_invoice_restocks_only_the_selected_quantity(): void
@@ -644,7 +898,9 @@ class CashRegisterControllerTest extends TestCase
 
     public function test_closing_uses_the_sum_of_entered_cash_denominations(): void
     {
-        $this->authenticateWithCompany();
+        $company = $this->authenticateWithCompany();
+        $this->createAccount('1105', 'Caja', $company);
+        $this->createAccount('4205', 'Otras ventas', $company);
         $session = $this->openSession(0);
 
         $this->post(route('cash-register.close', $session), [

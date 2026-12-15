@@ -7,11 +7,9 @@ use RuntimeException;
 
 class MapboxService
 {
-    private readonly ?string $token;
-
-    public function __construct(?string $token = null)
+    public function __construct(private readonly ?string $token = null)
     {
-        $this->token = $token ?? config('services.mapbox.token');
+        $this->token ??= config('services.mapbox.token');
     }
 
     public function isConfigured(): bool

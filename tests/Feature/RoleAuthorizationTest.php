@@ -42,6 +42,23 @@ class RoleAuthorizationTest extends TestCase
         $this->post(route('sales.index'), [])->assertStatus(403);
     }
 
+    public function test_cash_register_writes_are_allowed_for_auxiliar_but_not_consulta(): void
+    {
+        $this->authenticateWithRole('consulta');
+
+        $this->post(route('cash-register.open'), [
+            'fund_type' => 'general',
+            'opening_balance' => 100,
+        ])->assertForbidden();
+
+        $this->authenticateWithRole('auxiliar');
+
+        $this->post(route('cash-register.open'), [
+            'fund_type' => 'general',
+            'opening_balance' => 100,
+        ])->assertRedirect();
+    }
+
     private function authenticateWithRole(string $role): Company
     {
         $company = Company::factory()->create();

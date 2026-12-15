@@ -5,7 +5,6 @@ namespace App\Models;
 use App\Models\Concerns\BelongsToCompany;
 use App\Models\Concerns\HasPayments;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -29,33 +28,19 @@ class Purchase extends Model
         return $this->belongsTo(User::class, 'deleted_by');
     }
 
-    public function paymentMethod(): BelongsTo
-    {
-        return $this->belongsTo(PaymentMethod::class);
-    }
-
-    public function details(): HasMany
-    {
-        return $this->hasMany(PurchaseDetail::class);
-    }
-
     public function adjustmentNotes(): HasMany
     {
-        return $this->hasMany(CommercialDocument::class, 'reference_purchase_id')
-            ->whereIn('document_type', ['supplier_credit_note', 'supplier_debit_note']);
+        return $this->hasMany(PurchaseAdjustment::class);
     }
 
     public function balanceDue(float $total): float
     {
         $adjustments = $this->relationLoaded('adjustmentNotes')
-            ? (float) $this->adjustmentNotes->sum('total')
-            : (float) $this->adjustmentNotes()->sum('total');
+            ? $this->adjustmentNotes
+            : $this->adjustmentNotes()->get();
+        $debitAdjustments = (float) $adjustments->where('type', 'debito')->sum('total_value');
+        $creditAdjustments = (float) $adjustments->where('type', 'credito')->sum('total_value');
 
-        return round($total - $this->paidAmount() - $adjustments, 2);
-    }
-
-    public function accountingVoucher(): BelongsTo
-    {
-        return $this->belongsTo(AccountingVoucher::class);
+        return max(0, round($total + $debitAdjustments - $creditAdjustments - $this->paidAmount(), 2));
     }
 }

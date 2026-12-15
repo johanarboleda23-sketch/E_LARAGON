@@ -7,18 +7,12 @@ use App\Models\CommercialDocument;
 use App\Models\CommercialDocumentLine;
 use App\Models\InventoryMovement;
 use App\Models\Item;
-use App\Models\PaymentMethod;
 use App\Models\Purchase;
 use App\Models\PurchaseDetail;
 use App\Models\Sale;
 use App\Models\SaleDetail;
 use App\Models\ThirdParty;
-use App\Services\AccountingPeriodService;
-use App\Services\FactusService;
-use App\Services\InventoryUnitService;
-use App\Services\SalesRetentionCalculator;
 use Illuminate\Contracts\View\View;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -29,29 +23,6 @@ use Illuminate\Validation\ValidationException;
 
 class CommercialDocumentController extends Controller
 {
-    private const DIAN_CREDIT_NOTE_REASONS = [
-        '1' => 'Devolución parcial de bienes o no aceptación parcial del servicio',
-        '2' => 'Anulación de factura electrónica',
-        '3' => 'Rebaja o descuento parcial o total',
-        '4' => 'Ajuste de precio',
-        '5' => 'Descuento comercial por pronto pago',
-        '6' => 'Descuento comercial por volumen de ventas',
-    ];
-
-    private const DIAN_DEBIT_NOTE_REASONS = [
-        '1' => 'Intereses',
-        '2' => 'Gastos por cobrar',
-        '3' => 'Cambio del valor',
-        '4' => 'Otros',
-    ];
-
-    public function __construct(
-        private readonly InventoryUnitService $inventoryUnitService,
-        private readonly FactusService $factusService,
-        private readonly SalesRetentionCalculator $salesRetentionCalculator,
-        private readonly AccountingPeriodService $periodService,
-    ) {}
-
     private const CONFIGURATION = [
         'quotation' => [
             'label' => 'Cotización',
@@ -108,28 +79,6 @@ class CommercialDocumentController extends Controller
             'referenceType' => 'sale',
             'editConsecutive' => false,
         ],
-        'customer_debit_note' => [
-            'label' => 'Nota débito clientes',
-            'prefix' => 'NDC',
-            'party' => 'customer',
-            'partyLabel' => 'Cliente',
-            'indexRoute' => 'commercial-documents.customer-debit-notes',
-            'storeRoute' => 'commercial-documents.customer-debit-notes.store',
-            'saveLabel' => 'Guardar nota débito',
-            'referenceType' => 'sale',
-            'editConsecutive' => false,
-        ],
-        'supplier_credit_note' => [
-            'label' => 'Nota crédito proveedores',
-            'prefix' => 'NCP',
-            'party' => 'supplier',
-            'partyLabel' => 'Proveedor',
-            'indexRoute' => 'commercial-documents.supplier-credit-notes',
-            'storeRoute' => 'commercial-documents.supplier-credit-notes.store',
-            'saveLabel' => 'Guardar nota crédito',
-            'referenceType' => 'purchase',
-            'editConsecutive' => false,
-        ],
         'supplier_debit_note' => [
             'label' => 'Nota débito proveedores',
             'prefix' => 'ND',
@@ -158,31 +107,6 @@ class CommercialDocumentController extends Controller
                 ->findOrFail($request->integer('document'));
 
             abort_if($currentDocument->status !== 'draft', 409);
-            abort_if($currentDocument->dian_status === 'sent', 409);
-        }
-
-        $previewDocumentId = $request->integer('preview') ?: $request->session()->get('preview_commercial_document_id');
-        $previewDocument = $previewDocumentId
-            ? CommercialDocument::query()
-                ->with(['lines.item', 'referenceSale', 'referencePurchase', 'accountingVoucher', 'paymentMethod'])
-                ->where('document_type', $type)
-                ->findOrFail($previewDocumentId)
-            : null;
-
-        $referenceInvoiceId = old(
-            'reference_invoice_id',
-            $request->integer('reference_invoice_id') ?: null,
-        );
-        $prefilledReferenceSale = null;
-        $prefilledReferencePurchase = null;
-        if (! $currentDocument && $referenceInvoiceId && ($configuration['referenceType'] ?? null) === 'sale') {
-            $prefilledReferenceSale = Sale::query()
-                ->with(['details', 'paymentMethod'])
-                ->findOrFail($referenceInvoiceId);
-        } elseif (! $currentDocument && $referenceInvoiceId && ($configuration['referenceType'] ?? null) === 'purchase') {
-            $prefilledReferencePurchase = Purchase::query()
-                ->with(['details', 'paymentMethod'])
-                ->findOrFail($referenceInvoiceId);
         }
 
         $partyFlag = $configuration['party'] === 'supplier' ? 'is_supplier' : 'is_customer';
@@ -191,55 +115,27 @@ class CommercialDocumentController extends Controller
             ->where($partyFlag, true)
             ->orderBy('name')
             ->get(['id', 'name', 'document', 'email']);
-        $paymentMethods = PaymentMethod::query()->orderBy('name')->get(['id', 'name']);
 
         $items = Item::query()
-            ->with('unitConversions')
             ->when($configuration['party'] !== 'supplier', fn ($query) => $query->where('type', 'producto'))
             ->orderBy('name')
-            ->get(['id', 'name', 'code', 'type', 'sale_price', 'purchase_price', 'stock', 'base_unit']);
+            ->get(['id', 'name', 'type', 'sale_price', 'purchase_price', 'stock']);
 
         $referenceInvoices = collect();
-        if (($configuration['referenceType'] ?? null) === 'sale') {
+        if ($type === 'customer_credit_note') {
             $referenceInvoices = Sale::query()
                 ->latest('id')
                 ->limit(100)
                 ->get(['id', 'invoice_number', 'sale_date', 'customer_name', 'customer_document', 'total']);
-            $selectedReference = $prefilledReferenceSale ?? $currentDocument?->referenceSale;
-        } elseif (($configuration['referenceType'] ?? null) === 'purchase') {
+        } elseif ($type === 'supplier_debit_note') {
             $referenceInvoices = Purchase::query()
                 ->latest('id')
                 ->limit(100)
                 ->get(['id', 'invoice_number', 'purchase_date', 'provider', 'total_pagar']);
-            $selectedReference = $prefilledReferencePurchase ?? $currentDocument?->referencePurchase;
         }
-        if (isset($selectedReference) && ! $referenceInvoices->contains('id', $selectedReference->id)) {
-            $referenceInvoices->prepend($selectedReference);
-        }
-
-        $selectedThirdPartyId = old('third_party_id', $currentDocument?->third_party_id);
-        $prefilledRecipientEmail = null;
-        if ($prefilledReferenceSale) {
-            $customer = $prefilledReferenceSale->customer_document
-                ? $thirdParties->firstWhere('document', $prefilledReferenceSale->customer_document)
-                : $thirdParties->firstWhere('name', $prefilledReferenceSale->customer_name);
-            $selectedThirdPartyId ??= $customer?->id;
-            $prefilledRecipientEmail = $customer?->email ?: $prefilledReferenceSale->customer_email;
-        } elseif ($prefilledReferencePurchase) {
-            $supplier = $thirdParties->firstWhere('name', $prefilledReferencePurchase->provider);
-            $selectedThirdPartyId ??= $supplier?->id;
-            $prefilledRecipientEmail = $supplier?->email;
-        }
-
-        $referenceFormLines = $prefilledReferenceSale || $prefilledReferencePurchase
-            ? $this->referenceLines($prefilledReferenceSale ?? $prefilledReferencePurchase)
-            : [];
-        $referenceOmittedLines = $prefilledReferenceSale || $prefilledReferencePurchase
-            ? ($prefilledReferenceSale ?? $prefilledReferencePurchase)->details->count() - count($referenceFormLines)
-            : 0;
 
         $documents = CommercialDocument::query()
-            ->with(['lines.item', 'referenceSale:id,invoice_number', 'referencePurchase:id,invoice_number', 'accountingVoucher', 'paymentMethod'])
+            ->with(['lines.item', 'referenceSale:id,invoice_number', 'referencePurchase:id,invoice_number', 'accountingVoucher'])
             ->where('document_type', $type)
             ->latest('id')
             ->paginate(15)
@@ -253,42 +149,24 @@ class CommercialDocumentController extends Controller
         );
         $formLines = old('items', $currentDocument?->lines->map(fn (CommercialDocumentLine $line): array => [
             'item_id' => $line->item_id,
-            'unit_conversion_id' => $line->unit_conversion_id,
             'quantity' => $line->quantity,
             'unit_price' => $line->unit_price,
             'iva_percentage' => $line->iva_percentage,
             'discount_percentage' => $line->discount_percentage,
             'utility_percentage' => $line->utility_percentage,
-        ])->all() ?? ($referenceFormLines ?: [[
+        ])->all() ?? [[
             'item_id' => '',
             'quantity' => 1,
             'unit_price' => '',
             'iva_percentage' => 19,
             'discount_percentage' => 0,
             'utility_percentage' => 0,
-        ]]));
-        $withholdingConcepts = ($configuration['referenceType'] ?? null) === 'sale'
-            ? config('colombia_withholdings.sales_concepts')
-            : [];
-        $selectedWithholdingConcept = old(
-            'withholding_concept',
-            $currentDocument?->withholding_concept ?? $prefilledReferenceSale?->withholding_concept ?? 'none',
-        );
-        $selectedPaymentMethodId = old(
-            'payment_method_id',
-            $currentDocument?->payment_method_id
-                ?? $prefilledReferenceSale?->payment_method_id
-                ?? $prefilledReferencePurchase?->payment_method_id,
-        );
-        $selectedCorrectionConceptCode = old('correction_concept_code', $currentDocument?->correction_concept_code ?? '');
-        $uvt = (float) config('colombia_withholdings.uvt');
-        $correctionConcepts = $type === 'customer_debit_note' ? self::DIAN_DEBIT_NOTE_REASONS : self::DIAN_CREDIT_NOTE_REASONS;
+        ]]);
 
         return view('commercial-documents.index', compact(
             'type',
             'configuration',
             'currentDocument',
-            'previewDocument',
             'defaultConsecutive',
             'documents',
             'formLines',
@@ -296,49 +174,8 @@ class CommercialDocumentController extends Controller
             'isNote',
             'isPurchaseDocument',
             'referenceInvoices',
-            'referenceInvoiceId',
-            'referenceOmittedLines',
-            'selectedThirdPartyId',
-            'selectedPaymentMethodId',
-            'selectedWithholdingConcept',
-            'selectedCorrectionConceptCode',
-            'prefilledRecipientEmail',
             'thirdParties',
-            'paymentMethods',
-            'withholdingConcepts',
-            'correctionConcepts',
-            'uvt',
         ));
-    }
-
-    public function referenceInvoiceLines(Request $request, int $invoice): JsonResponse
-    {
-        $type = $this->documentType($request);
-        $reference = match ($type) {
-            'customer_credit_note', 'customer_debit_note' => Sale::query()->with('details')->findOrFail($invoice),
-            'supplier_credit_note', 'supplier_debit_note' => Purchase::query()->with('details')->findOrFail($invoice),
-            default => abort(404),
-        };
-        $lines = $this->referenceLines($reference);
-
-        return response()->json([
-            'lines' => $lines,
-            'omitted_lines' => $reference->details->count() - count($lines),
-        ]);
-    }
-
-    private function referenceLines(Sale|Purchase $reference): array
-    {
-        return $reference->details->whereNotNull('item_id')
-            ->map(fn (SaleDetail|PurchaseDetail $detail): array => [
-                'item_id' => $detail->item_id,
-                'unit_conversion_id' => $detail->unit_conversion_id,
-                'quantity' => $detail->quantity,
-                'unit_price' => $detail instanceof SaleDetail ? $detail->unit_price : $detail->cost_price,
-                'iva_percentage' => $detail->iva_percentage,
-                'discount_percentage' => $detail instanceof SaleDetail ? $detail->discount_percentage : 0,
-                'utility_percentage' => 0,
-            ])->values()->all();
     }
 
     public function store(Request $request): RedirectResponse
@@ -352,7 +189,6 @@ class CommercialDocumentController extends Controller
                 ->where('document_type', $type)
                 ->findOrFail($request->integer('document_id'));
             abort_if($currentDocument->status !== 'draft', 409);
-            abort_if($currentDocument->dian_status === 'sent', 409);
         }
 
         $uniqueConsecutive = Rule::unique('commercial_documents', 'consecutive')
@@ -365,43 +201,18 @@ class CommercialDocumentController extends Controller
             'consecutive' => ['required', 'string', 'max:60', $uniqueConsecutive],
             'third_party_id' => ['required', 'integer', 'exists:third_parties,id'],
             'reference_invoice_id' => [Rule::requiredIf(isset($configuration['referenceType'])), 'nullable', 'integer'],
-            'payment_method_id' => [
-                'nullable',
-                'integer',
-                Rule::exists('payment_methods', 'id')->where('company_id', (int) session('company_id')),
-            ],
-            'withholding_concept' => [
-                Rule::requiredIf(($configuration['referenceType'] ?? null) === 'sale'),
-                'nullable',
-                'string',
-                Rule::in(array_keys(config('colombia_withholdings.sales_concepts'))),
-            ],
-            'correction_concept_code' => [
-                Rule::requiredIf(($configuration['referenceType'] ?? null) === 'sale'),
-                'nullable',
-                Rule::in(array_keys($type === 'customer_debit_note' ? self::DIAN_DEBIT_NOTE_REASONS : self::DIAN_CREDIT_NOTE_REASONS)),
-            ],
             'recipient_email' => ['nullable', 'email', 'max:255'],
             'document_date' => ['required', 'date_format:Y-m-d'],
             'due_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:document_date'],
             'notes' => ['nullable', 'string', 'max:3000'],
             'items' => ['required', 'array', 'min:1', 'max:100'],
-            'items.*.item_id' => ['required', 'integer', ...(! isset($configuration['referenceType']) ? ['distinct'] : []), 'exists:items,id'],
-            'items.*.quantity' => ['required', 'numeric', 'gt:0', 'max:1000000'],
-            'items.*.unit_conversion_id' => ['nullable', 'integer', 'exists:item_unit_conversions,id'],
+            'items.*.item_id' => ['required', 'integer', 'distinct', 'exists:items,id'],
+            'items.*.quantity' => ['required', 'integer', 'min:1', 'max:1000000'],
             'items.*.unit_price' => ['required', 'numeric', 'min:0', 'max:999999999'],
             'items.*.iva_percentage' => ['required', 'numeric', 'min:0', 'max:100'],
             'items.*.discount_percentage' => [$type === 'purchase_order' ? 'nullable' : 'required', 'numeric', 'min:0', 'max:100'],
             'items.*.utility_percentage' => [$type === 'purchase_order' ? 'required' : 'nullable', 'numeric', 'min:0', 'max:1000'],
         ]);
-
-        if (isset($configuration['referenceType'])) {
-            $periodModule = $configuration['referenceType'] === 'sale' ? 'income' : 'purchases';
-            $this->periodService->assertWritable($periodModule, $data['document_date']);
-            if ($currentDocument) {
-                $this->periodService->assertWritable($periodModule, $currentDocument->document_date->toDateString());
-            }
-        }
 
         $partyFlag = $configuration['party'] === 'supplier' ? 'is_supplier' : 'is_customer';
         $thirdParty = ThirdParty::query()
@@ -411,7 +222,7 @@ class CommercialDocumentController extends Controller
 
         $referenceSale = null;
         $referencePurchase = null;
-        if (($configuration['referenceType'] ?? null) === 'sale') {
+        if ($type === 'customer_credit_note') {
             $referenceSale = Sale::query()
                 ->where(function ($query) use ($thirdParty): void {
                     if ($thirdParty->document) {
@@ -421,21 +232,10 @@ class CommercialDocumentController extends Controller
                     }
                 })
                 ->findOrFail($data['reference_invoice_id']);
-        } elseif (($configuration['referenceType'] ?? null) === 'purchase') {
+        } elseif ($type === 'supplier_debit_note') {
             $referencePurchase = Purchase::query()
                 ->where('provider', $thirdParty->name)
                 ->findOrFail($data['reference_invoice_id']);
-        }
-
-        if ($currentDocument && $referenceSale && $currentDocument->reference_sale_id !== $referenceSale->id) {
-            throw ValidationException::withMessages([
-                'reference_invoice_id' => 'No puedes cambiar la factura origen de una nota ya guardada.',
-            ]);
-        }
-        if ($currentDocument && $referencePurchase && $currentDocument->reference_purchase_id !== $referencePurchase->id) {
-            throw ValidationException::withMessages([
-                'reference_invoice_id' => 'No puedes cambiar la factura origen de una nota ya guardada.',
-            ]);
         }
 
         $preparedLines = [];
@@ -445,9 +245,8 @@ class CommercialDocumentController extends Controller
 
         foreach ($data['items'] as $lineData) {
             $item = Item::query()->findOrFail($lineData['item_id']);
-            $quantity = (float) $lineData['quantity'];
+            $quantity = (int) $lineData['quantity'];
             $unitPrice = (float) $lineData['unit_price'];
-            $unit = $this->inventoryUnitService->snapshot($item, isset($lineData['unit_conversion_id']) ? (int) $lineData['unit_conversion_id'] : null, 'items');
             $ivaPercentage = (float) $lineData['iva_percentage'];
             $discountPercentage = $type === 'purchase_order' ? 0 : (float) ($lineData['discount_percentage'] ?? 0);
             $utilityPercentage = $type === 'purchase_order' ? (float) $lineData['utility_percentage'] : 0;
@@ -458,7 +257,6 @@ class CommercialDocumentController extends Controller
 
             $preparedLines[] = [
                 'item_id' => $item->id,
-                ...$unit,
                 'description' => $item->name,
                 'quantity' => $quantity,
                 'unit_price' => $unitPrice,
@@ -476,49 +274,12 @@ class CommercialDocumentController extends Controller
             $ivaTotal += $ivaAmount;
         }
 
-        $retention = ($configuration['referenceType'] ?? null) === 'sale'
-            ? $this->salesRetentionCalculator->calculate(
-                $data['withholding_concept'],
-                $subtotal,
-                $discountTotal,
-                $ivaTotal,
-            )
-            : ['retention_base' => 0.0, 'retention_total' => 0.0];
-        $documentTotal = round($subtotal - $discountTotal + $ivaTotal - $retention['retention_total'], 2);
-
-        $document = DB::transaction(function () use ($configuration, $currentDocument, $data, $preparedLines, $subtotal, $discountTotal, $ivaTotal, $thirdParty, $type, $referenceSale, $referencePurchase, $retention, $documentTotal): CommercialDocument {
+        $document = DB::transaction(function () use ($configuration, $currentDocument, $data, $preparedLines, $subtotal, $discountTotal, $ivaTotal, $thirdParty, $type, $referenceSale, $referencePurchase): CommercialDocument {
             $document = $currentDocument
                 ? CommercialDocument::query()->lockForUpdate()->findOrFail($currentDocument->id)
                 : new CommercialDocument;
 
             abort_if($document->exists && $document->status !== 'draft', 409);
-
-            if ($referencePurchase) {
-                Purchase::query()->lockForUpdate()->findOrFail($referencePurchase->id);
-            }
-
-            if ($referenceSale) {
-                $lockedReferenceSale = Sale::query()->lockForUpdate()->findOrFail($referenceSale->id);
-                $alreadyCredited = CommercialDocument::query()
-                    ->where('document_type', 'customer_credit_note')
-                    ->where('reference_sale_id', $lockedReferenceSale->id)
-                    ->when($document->exists, fn ($query) => $query->where('id', '<>', $document->id))
-                    ->sum('total');
-
-                $alreadyDebited = CommercialDocument::query()
-                    ->where('document_type', 'customer_debit_note')
-                    ->where('reference_sale_id', $lockedReferenceSale->id)
-                    ->when($document->exists, fn ($query) => $query->where('id', '<>', $document->id))
-                    ->sum('total');
-                $credits = (float) $alreadyCredited + ($type === 'customer_credit_note' ? $documentTotal : 0);
-                $debits = (float) $alreadyDebited + ($type === 'customer_debit_note' ? $documentTotal : 0);
-
-                if (round($credits, 2) > round((float) $lockedReferenceSale->total + $debits, 2)) {
-                    throw ValidationException::withMessages([
-                        'items' => 'El total de las notas crédito no puede superar el valor de la factura origen.',
-                    ]);
-                }
-            }
 
             $document->fill([
                 'company_id' => (int) session('company_id'),
@@ -531,7 +292,6 @@ class CommercialDocumentController extends Controller
                 'third_party_id' => $thirdParty->id,
                 'third_party_name' => $thirdParty->name,
                 'third_party_document' => $thirdParty->document,
-                'payment_method_id' => $data['payment_method_id'] ?? null,
                 'reference_sale_id' => $referenceSale?->id,
                 'reference_purchase_id' => $referencePurchase?->id,
                 'recipient_email' => $data['recipient_email'] ?? $thirdParty->email,
@@ -541,11 +301,7 @@ class CommercialDocumentController extends Controller
                 'subtotal' => round($subtotal, 2),
                 'discount_total' => round($discountTotal, 2),
                 'iva_total' => round($ivaTotal, 2),
-                'withholding_concept' => ($configuration['referenceType'] ?? null) === 'sale' ? $data['withholding_concept'] : 'none',
-                'retention_base' => $retention['retention_base'],
-                'retention_total' => $retention['retention_total'],
-                'correction_concept_code' => $data['correction_concept_code'] ?? null,
-                'total' => $documentTotal,
+                'total' => round($subtotal - $discountTotal + $ivaTotal, 2),
             ]);
             $document->save();
             $document->lines()->delete();
@@ -556,8 +312,7 @@ class CommercialDocumentController extends Controller
 
         return redirect()
             ->route($configuration['indexRoute'], ['document' => $document->id])
-            ->with('success', $configuration['label'].' guardada.')
-            ->with('preview_commercial_document_id', $document->id);
+            ->with('success', $configuration['label'].' guardada.');
     }
 
     public function updateConsecutive(Request $request, CommercialDocument $document): RedirectResponse
@@ -588,7 +343,7 @@ class CommercialDocumentController extends Controller
     public function email(Request $request, CommercialDocument $document): RedirectResponse
     {
         $data = $request->validate(['email' => ['required', 'email', 'max:255']]);
-        $document->load(['lines.item', 'referenceSale', 'referencePurchase', 'paymentMethod']);
+        $document->load(['lines.item', 'referenceSale', 'referencePurchase']);
         $configuration = self::CONFIGURATION[$document->document_type] ?? abort(404);
 
         Mail::to($data['email'])->send(new CommercialDocumentMail($document, $configuration['label']));
@@ -636,32 +391,22 @@ class CommercialDocumentController extends Controller
 
     public function sendToDian(CommercialDocument $document): RedirectResponse
     {
-        abort_unless(in_array($document->document_type, ['customer_credit_note', 'customer_debit_note'], true), 422);
-        abort_unless(in_array($document->status, ['draft', 'accounted'], true), 409);
-        abort_if($document->dian_status === 'sent', 409);
+        abort_unless(in_array($document->document_type, ['customer_credit_note', 'supplier_debit_note'], true), 422);
 
-        $skipReason = null;
-        $sent = $document->document_type === 'customer_debit_note'
-            ? $this->factusService->sendCustomerDebitNote($document, session('company_id'), $skipReason)
-            : $this->factusService->sendCustomerCreditNote($document, session('company_id'), $skipReason);
-        if (! $sent) {
-            return back()->with('error', 'La nota no se envió: '.($skipReason ?? 'Factus no confirmó el envío.'));
-        }
-
-        return back()->with('success', 'Nota '.($document->document_type === 'customer_debit_note' ? 'débito' : 'crédito').' enviada y validada por la DIAN.');
+        return back()->with('error', 'La nota no se envió: la integración con la DIAN no está configurada.');
     }
 
     public function statement(CommercialDocument $document): View
     {
-        abort_unless(in_array($document->document_type, ['customer_credit_note', 'customer_debit_note', 'supplier_credit_note', 'supplier_debit_note'], true), 422);
+        abort_unless(in_array($document->document_type, ['customer_credit_note', 'supplier_debit_note'], true), 422);
 
-        $isCustomer = in_array($document->document_type, ['customer_credit_note', 'customer_debit_note'], true);
+        $isCustomer = $document->document_type === 'customer_credit_note';
         $referenceInvoice = $isCustomer
             ? $document->referenceSale()->firstOrFail()
             : $document->referencePurchase()->firstOrFail();
         $relatedNotes = CommercialDocument::query()
             ->with('accountingVoucher')
-            ->whereIn('document_type', $isCustomer ? ['customer_credit_note', 'customer_debit_note'] : ['supplier_credit_note', 'supplier_debit_note'])
+            ->where('document_type', $document->document_type)
             ->where($isCustomer ? 'reference_sale_id' : 'reference_purchase_id', $referenceInvoice->id)
             ->orderBy('document_date')
             ->orderBy('id')
@@ -681,8 +426,8 @@ class CommercialDocumentController extends Controller
                 'date' => $relatedNote->document_date,
                 'document' => $relatedNote->consecutive,
                 'description' => CommercialDocument::TYPES[$relatedNote->document_type],
-                'debit' => $isCustomer && $relatedNote->document_type === 'customer_credit_note' ? 0 : (float) $relatedNote->total,
-                'credit' => $isCustomer && $relatedNote->document_type === 'customer_credit_note' ? (float) $relatedNote->total : 0,
+                'debit' => $isCustomer ? 0 : (float) $relatedNote->total,
+                'credit' => $isCustomer ? (float) $relatedNote->total : 0,
                 'status' => $relatedNote->accountingVoucher ? 'Contabilizada' : 'Pendiente de contabilizar',
             ]);
         }
@@ -691,12 +436,10 @@ class CommercialDocumentController extends Controller
             ? $transactions->sum('debit') - $transactions->sum('credit')
             : $transactions->sum('credit') - $transactions->sum('debit');
         $partyLabel = $isCustomer ? 'Cliente' : 'Proveedor';
-        $indexRoute = self::CONFIGURATION[$document->document_type]['indexRoute'];
 
         return view('commercial-documents.statement', compact(
             'balance',
             'document',
-            'indexRoute',
             'partyLabel',
             'referenceInvoice',
             'transactions',
@@ -705,7 +448,7 @@ class CommercialDocumentController extends Controller
 
     public function print(CommercialDocument $document): View
     {
-        $document->load(['lines.item', 'referenceSale', 'referencePurchase', 'paymentMethod']);
+        $document->load(['lines.item', 'referenceSale', 'referencePurchase']);
 
         return view('commercial-documents.print', [
             'document' => $document,
@@ -715,7 +458,7 @@ class CommercialDocumentController extends Controller
 
     public function download(CommercialDocument $document): Response
     {
-        $document->load(['lines.item', 'referenceSale', 'referencePurchase', 'paymentMethod']);
+        $document->load(['lines.item', 'referenceSale', 'referencePurchase']);
         $label = self::CONFIGURATION[$document->document_type]['label'] ?? abort(404);
         $rows = [[$label, $document->consecutive], ['Fecha', 'Tercero', 'Documento', 'Cantidad', 'Valor unitario', 'Total']];
         $referenceInvoiceNumber = $document->referenceSale?->invoice_number ?? $document->referencePurchase?->invoice_number;
@@ -728,7 +471,7 @@ class CommercialDocumentController extends Controller
                 $document->document_date->toDateString(),
                 $document->third_party_name,
                 $line->description,
-                $line->quantity.' '.($line->unit_name ?? $line->item?->base_unit ?? 'unidad'),
+                $line->quantity,
                 number_format($line->unit_price, 2, '.', ''),
                 number_format($line->line_total, 2, '.', ''),
             ];
@@ -737,13 +480,6 @@ class CommercialDocumentController extends Controller
         $rows[] = ['', '', '', '', 'Subtotal', number_format($document->subtotal, 2, '.', '')];
         $rows[] = ['', '', '', '', 'Descuentos', number_format($document->discount_total, 2, '.', '')];
         $rows[] = ['', '', '', '', 'IVA', number_format($document->iva_total, 2, '.', '')];
-        if ($document->paymentMethod) {
-            $rows[] = ['', '', '', '', 'Forma de pago', $document->paymentMethod->name];
-        }
-        if ((float) $document->retention_total > 0) {
-            $rows[] = ['', '', '', '', 'Base de retención', number_format($document->retention_base, 2, '.', '')];
-            $rows[] = ['', '', '', '', 'Retención', number_format($document->retention_total, 2, '.', '')];
-        }
         $rows[] = ['', '', '', '', 'Total', number_format($document->total, 2, '.', '')];
         $content = collect($rows)
             ->map(fn (array $row): string => collect($row)->map(fn (mixed $value): string => $this->csvCell($value))->implode(';'))
@@ -777,8 +513,7 @@ class CommercialDocumentController extends Controller
         foreach ($document->lines as $line) {
             $item = Item::query()->lockForUpdate()->findOrFail($line->item_id);
 
-            $baseQuantity = round((float) $line->quantity * (float) $line->unit_factor, 4);
-            if ($item->type === 'producto' && $item->stock < $baseQuantity) {
+            if ($item->type === 'producto' && $item->stock < $line->quantity) {
                 throw ValidationException::withMessages([
                     'items' => "Stock insuficiente para {$item->name}.",
                 ]);
@@ -787,9 +522,6 @@ class CommercialDocumentController extends Controller
             SaleDetail::create([
                 'sale_id' => $sale->id,
                 'item_id' => $item->id,
-                'unit_conversion_id' => $line->unit_conversion_id,
-                'unit_name' => $line->unit_name,
-                'unit_factor' => $line->unit_factor,
                 'quantity' => $line->quantity,
                 'unit_price' => $line->unit_price,
                 'iva_percentage' => $line->iva_percentage,
@@ -798,13 +530,13 @@ class CommercialDocumentController extends Controller
             ]);
 
             if ($item->type === 'producto') {
-                $stockBefore = (float) $item->stock;
-                $item->decrement('stock', $baseQuantity);
+                $stockBefore = $item->stock;
+                $item->decrement('stock', $line->quantity);
                 $item->refresh();
                 InventoryMovement::create([
                     'item_id' => $item->id,
                     'type' => 'salida',
-                    'quantity' => $baseQuantity,
+                    'quantity' => $line->quantity,
                     'stock_before' => $stockBefore,
                     'stock_after' => $item->stock,
                     'reason' => 'Factura '.$sale->invoice_number,
@@ -831,14 +563,10 @@ class CommercialDocumentController extends Controller
         foreach ($document->lines as $line) {
             $item = Item::query()->lockForUpdate()->findOrFail($line->item_id);
             $calculatedSalePrice = $line->unit_price * (1 + $line->utility_percentage / 100);
-            $baseQuantity = round((float) $line->quantity * (float) $line->unit_factor, 4);
 
             PurchaseDetail::create([
                 'purchase_id' => $purchase->id,
                 'item_id' => $item->id,
-                'unit_conversion_id' => $line->unit_conversion_id,
-                'unit_name' => $line->unit_name,
-                'unit_factor' => $line->unit_factor,
                 'quantity' => $line->quantity,
                 'cost_price' => $line->unit_price,
                 'iva_percentage' => $line->iva_percentage,
@@ -848,23 +576,22 @@ class CommercialDocumentController extends Controller
             ]);
 
             if ($item->type === 'producto') {
-                $stockBefore = (float) $item->stock;
-                $item->increment('stock', $baseQuantity);
+                $stockBefore = $item->stock;
+                $item->increment('stock', $line->quantity);
                 $item->refresh();
                 $item->update([
-                    'purchase_price' => $line->unit_price / (float) $line->unit_factor,
-                    'sale_price' => $calculatedSalePrice / (float) $line->unit_factor,
+                    'purchase_price' => $line->unit_price,
+                    'sale_price' => $calculatedSalePrice,
                 ]);
                 InventoryMovement::create([
                     'item_id' => $item->id,
                     'purchase_id' => $purchase->id,
                     'type' => 'entrada',
-                    'quantity' => $baseQuantity,
+                    'quantity' => $line->quantity,
                     'stock_before' => $stockBefore,
                     'stock_after' => $item->stock,
                     'reason' => 'Compra '.$purchase->invoice_number,
                 ]);
-                $item->recalculateAverageCost();
             }
         }
 

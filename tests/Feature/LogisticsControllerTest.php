@@ -43,6 +43,34 @@ class LogisticsControllerTest extends TestCase
         $this->assertDatabaseHas('delivery_routes', ['code' => 'RUTA-001']);
     }
 
+    public function test_read_only_user_cannot_create_a_route(): void
+    {
+        $company = Company::factory()->create();
+        $user = User::factory()->create();
+        $user->companies()->attach($company->id, ['role' => 'consulta']);
+        $this->actingAs($user)->withSession(['company_id' => $company->id]);
+
+        $this->post(route('logistics.store'), [
+            'code' => 'RUTA-001',
+            'vehicle_plate' => 'ABC123',
+            'driver_name' => 'Juan Pérez',
+            'route_date' => now()->toDateString(),
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('delivery_routes', 0);
+    }
+
+    public function test_route_page_displays_planning_errors(): void
+    {
+        $this->authenticateWithCompany();
+        $route = $this->createRoute();
+
+        $this->withSession(['error' => 'No hay paradas para planificar.'])
+            ->get(route('logistics.show', $route))
+            ->assertOk()
+            ->assertSeeText('No hay paradas para planificar.');
+    }
+
     public function test_route_page_lists_unassigned_invoices_and_can_add_one_to_the_batch(): void
     {
         $this->authenticateWithCompany();

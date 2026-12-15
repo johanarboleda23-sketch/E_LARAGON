@@ -33,6 +33,11 @@ class CashRegisterSession extends Model
         return $this->belongsTo(User::class, 'closed_by');
     }
 
+    public function accountingVoucher(): BelongsTo
+    {
+        return $this->belongsTo(AccountingVoucher::class);
+    }
+
     public function movements(): HasMany
     {
         return $this->hasMany(CashRegisterMovement::class);
@@ -63,7 +68,7 @@ class CashRegisterSession extends Model
             ->whereNotIn('id', CashRegisterMovement::query()
                 ->where(function ($query): void {
                     $query->where('cash_register_session_id', '!=', $this->id)
-                        ->orWhere('payment_method', 'bank');
+                        ->orWhereIn('payment_method', ['bank', 'other']);
                 })
                 ->whereNotNull('accounting_voucher_id')
                 ->select('accounting_voucher_id'))
@@ -76,7 +81,7 @@ class CashRegisterSession extends Model
             ->whereNotIn('id', CashRegisterMovement::query()
                 ->where(function ($query): void {
                     $query->where('cash_register_session_id', '!=', $this->id)
-                        ->orWhere('payment_method', 'bank');
+                        ->orWhereIn('payment_method', ['bank', 'other']);
                 })
                 ->whereNotNull('accounting_voucher_id')
                 ->select('accounting_voucher_id'))

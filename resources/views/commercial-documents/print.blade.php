@@ -19,7 +19,7 @@
     </header>
 
     <section class="meta">
-        <div><span class="muted">{{ in_array($document->document_type, ['purchase_order', 'supplier_debit_note', 'supplier_credit_note'], true) ? 'Proveedor' : 'Cliente' }}</span><br>{{ $document->third_party_name }}</div>
+        <div><span class="muted">{{ in_array($document->document_type, ['purchase_order', 'supplier_debit_note'], true) ? 'Proveedor' : 'Cliente' }}</span><br>{{ $document->third_party_name }}</div>
         <div><span class="muted">Fecha</span><br>{{ $document->document_date->format('d/m/Y') }}</div>
         @if ($document->referenceSale || $document->referencePurchase)
             <div><span class="muted">Factura origen</span><br>{{ $document->referenceSale?->invoice_number ?? $document->referencePurchase?->invoice_number }}</div>
@@ -30,15 +30,6 @@
         @if ($document->due_date)
             <div><span class="muted">Vencimiento</span><br>{{ $document->due_date->format('d/m/Y') }}</div>
         @endif
-        @if ($document->paymentMethod)
-            <div><span class="muted">Forma de pago</span><br>{{ $document->paymentMethod->name }}</div>
-        @endif
-        @if ($document->correction_concept_code)
-            <div><span class="muted">Concepto de corrección DIAN</span><br>{{ $document->correction_concept_code }}</div>
-        @endif
-        @if ($document->dian_status === 'sent' && $document->dian_number)
-            <div><span class="muted">Nota DIAN</span><br>{{ $document->dian_number }}</div>
-        @endif
     </section>
 
     <table>
@@ -47,7 +38,7 @@
             @foreach ($document->lines as $line)
                 <tr>
                     <td>{{ $line->description }}</td>
-                    <td class="numeric">{{ $line->quantity }} {{ $line->unit_name ?? $line->item?->base_unit ?? 'unidad' }}</td>
+                    <td class="numeric">{{ $line->quantity }}</td>
                     <td class="numeric">${{ number_format($line->unit_price, 2) }}</td>
                     <td class="numeric">${{ number_format($line->line_total, 2) }}</td>
                 </tr>
@@ -61,9 +52,6 @@
             <p>Descuentos <span style="float:right">-${{ number_format($document->discount_total, 2) }}</span></p>
         @endif
         <p>IVA <span style="float:right">${{ number_format($document->iva_total, 2) }}</span></p>
-        @if ((float) $document->retention_total > 0)
-            <p>Retención <span style="float:right">-${{ number_format($document->retention_total, 2) }}</span></p>
-        @endif
         <p class="total">Total <span style="float:right">${{ number_format($document->total, 2) }}</span></p>
     </section>
 

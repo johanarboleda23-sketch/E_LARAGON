@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AccountingVoucherLine;
-use App\Models\CommercialDocument;
-use App\Models\PaymentMethod;
+use App\Models\ChartOfAccount;
 use App\Models\PayrollRun;
 use App\Models\Purchase;
 use App\Models\Sale;
 use App\Models\SupportDocument;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class ReportController extends Controller
 {
@@ -19,16 +19,10 @@ class ReportController extends Controller
             'from' => $request->query('from', now()->startOfMonth()->toDateString()),
             'to' => $request->query('to', now()->toDateString()),
             'type' => $request->query('type', 'all'),
-            'account_from' => $request->query('account_from'),
-            'account_to' => $request->query('account_to'),
-            'third_party' => $request->query('third_party'),
         ], [
             'from' => ['required', 'date_format:Y-m-d'],
             'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
-            'type' => ['required', 'in:all,purchases,sales,support,payroll,accounting,taxes,commercial'],
-            'account_from' => ['nullable', 'string', 'max:20'],
-            'account_to' => ['nullable', 'string', 'max:20', 'required_with:account_from', 'gte:account_from'],
-            'third_party' => ['nullable', 'string', 'max:255'],
+            'type' => ['required', 'in:all,purchases,sales,support,payroll'],
         ], [
             'from.required' => 'Indica la fecha inicial.',
             'from.date_format' => 'La fecha inicial debe tener el formato AAAA-MM-DD.',
@@ -37,114 +31,34 @@ class ReportController extends Controller
             'to.after_or_equal' => 'La fecha final debe ser igual o posterior a la fecha inicial.',
             'type.required' => 'Selecciona un módulo.',
             'type.in' => 'El módulo seleccionado no es válido.',
-            'account_to.required_with' => 'Indica la cuenta PUC final.',
-            'account_to.gte' => 'La cuenta PUC final debe ser igual o posterior a la inicial.',
         ])->validate();
 
         $from = $filters['from'];
         $to = $filters['to'];
         $type = $filters['type'];
-        $accountFrom = $filters['account_from'] ?? null;
-        $accountTo = $filters['account_to'] ?? null;
-        $thirdParty = $filters['third_party'] ?? null;
         $rows = collect();
 
         if (in_array($type, ['all', 'purchases'], true)) {
-            Purchase::whereDate('purchase_date', '>=', $from)->whereDate('purchase_date', '<=', $to)->get()->each(fn ($item) => $rows->push(['date' => $item->purchase_date->toDateString(), 'type' => 'Compra', 'document' => $item->invoice_number, 'third_party' => $item->provider, 'total' => $item->total_pagar]));
+            Purchase::whereBetween('purchase_date', [$from, $to])->get()->each(fn ($item) => $rows->push(['date' => $item->purchase_date->toDateString(), 'type' => 'Compra', 'document' => $item->invoice_number, 'third_party' => $item->provider, 'total' => $item->total_pagar]));
         }
         if (in_array($type, ['all', 'sales'], true)) {
-            Sale::whereDate('sale_date', '>=', $from)->whereDate('sale_date', '<=', $to)->get()->each(fn ($item) => $rows->push(['date' => $item->sale_date->toDateString(), 'type' => 'Venta', 'document' => $item->invoice_number, 'third_party' => $item->customer_name, 'total' => $item->total]));
+            Sale::whereBetween('sale_date', [$from, $to])->get()->each(fn ($item) => $rows->push(['date' => $item->sale_date->toDateString(), 'type' => 'Venta', 'document' => $item->invoice_number, 'third_party' => $item->customer_name, 'total' => $item->total]));
         }
         if (in_array($type, ['all', 'support'], true)) {
-            SupportDocument::whereDate('document_date', '>=', $from)->whereDate('document_date', '<=', $to)->with('supplier')->get()->each(fn ($item) => $rows->push(['date' => $item->document_date->toDateString(), 'type' => 'Documento soporte', 'document' => $item->consecutive, 'third_party' => $item->supplier->name, 'total' => $item->total]));
+            SupportDocument::whereBetween('document_date', [$from, $to])->with('supplier')->get()->each(fn ($item) => $rows->push(['date' => $item->document_date->toDateString(), 'type' => 'Documento soporte', 'document' => $item->consecutive, 'third_party' => $item->supplier->name, 'total' => $item->total]));
         }
         if (in_array($type, ['all', 'payroll'], true)) {
-            PayrollRun::whereDate('payment_date', '>=', $from)->whereDate('payment_date', '<=', $to)->get()->each(fn ($item) => $rows->push(['date' => $item->payment_date->toDateString(), 'type' => 'Nómina', 'document' => $item->period, 'third_party' => 'Empleados', 'total' => $item->total_net]));
-        }
-        if (in_array($type, ['all', 'commercial'], true)) {
-            CommercialDocument::whereDate('document_date', '>=', $from)->whereDate('document_date', '<=', $to)->get()->each(fn ($item) => $rows->push([
-                'date' => $item->document_date->toDateString(),
-                'type' => CommercialDocument::TYPES[$item->document_type] ?? $item->document_type,
-                'document' => $item->consecutive,
-                'third_party' => $item->third_party_name,
-                'total' => $item->total,
-            ]));
-        }
-        if ($type === 'accounting') {
-            AccountingVoucherLine::whereHas('voucher', function ($query) use ($from, $to, $thirdParty) {
-                $query->whereDate('voucher_date', '>=', $from)->whereDate('voucher_date', '<=', $to);
-                if ($thirdParty) {
-                    $query->where('third_party', 'like', '%'.$thirdParty.'%');
-                }
-            })
-                ->when($accountFrom && $accountTo, fn ($query) => $query->whereHas('account', fn ($accountQuery) => $accountQuery->whereBetween('code', [$accountFrom, $accountTo])))
-                ->with(['voucher', 'account'])
-                ->get()
-                ->each(fn ($line) => $rows->push([
-                    'date' => $line->voucher->voucher_date->toDateString(),
-                    'type' => $line->account->code.' - '.$line->account->name,
-                    'document' => $line->voucher->consecutive,
-                    'third_party' => $line->voucher->third_party ?? $line->detail,
-                    'total' => $line->debit - $line->credit,
-                ]));
-        }
-        if ($type === 'taxes') {
-            Purchase::whereDate('purchase_date', '>=', $from)->whereDate('purchase_date', '<=', $to)->get()->each(function ($item) use (&$rows) {
-                if ($item->iva_total > 0) {
-                    $rows->push(['date' => $item->purchase_date->toDateString(), 'type' => 'IVA descontable (compra)', 'document' => $item->invoice_number, 'third_party' => $item->provider, 'total' => $item->iva_total]);
-                }
-                if ($item->retefuente > 0) {
-                    $rows->push(['date' => $item->purchase_date->toDateString(), 'type' => 'Retención en la fuente practicada', 'document' => $item->invoice_number, 'third_party' => $item->provider, 'total' => $item->retefuente]);
-                }
-            });
-            Sale::whereDate('sale_date', '>=', $from)->whereDate('sale_date', '<=', $to)->get()->each(function ($item) use (&$rows) {
-                if ($item->iva_total > 0) {
-                    $rows->push(['date' => $item->sale_date->toDateString(), 'type' => 'IVA generado (venta)', 'document' => $item->invoice_number, 'third_party' => $item->customer_name, 'total' => $item->iva_total]);
-                }
-            });
+            PayrollRun::whereBetween('payment_date', [$from, $to])->get()->each(fn ($item) => $rows->push(['date' => $item->payment_date->toDateString(), 'type' => 'Nómina', 'document' => $item->period, 'third_party' => 'Empleados', 'total' => $item->total_net]));
         }
 
-        return compact('from', 'to', 'type', 'rows', 'accountFrom', 'accountTo', 'thirdParty');
+        return compact('from', 'to', 'type', 'rows');
     }
 
     public function index(Request $request)
     {
         $report = $this->data($request);
-        $report['cashAndBanks'] = $this->cashAndBankBalances();
 
         return view('reports.index', $report);
-    }
-
-    /**
-     * Calcula el saldo contable (débitos - créditos) de cada forma de pago con cuenta PUC asociada,
-     * para mostrarlo en el panel flotante de Caja/Bancos.
-     *
-     * @return array<int, array{name: string, bank_name: ?string, account_number: ?string, is_cash: bool, balance: float}>
-     */
-    private function cashAndBankBalances(): array
-    {
-        return PaymentMethod::query()
-            ->whereNotNull('chart_of_account_id')
-            ->with('account')
-            ->orderByDesc('is_cash')
-            ->orderBy('name')
-            ->get()
-            ->map(function ($paymentMethod) {
-                $balance = (float) AccountingVoucherLine::query()
-                    ->where('chart_of_account_id', $paymentMethod->chart_of_account_id)
-                    ->selectRaw('COALESCE(SUM(debit), 0) - COALESCE(SUM(credit), 0) as balance')
-                    ->value('balance');
-
-                return [
-                    'name' => $paymentMethod->name,
-                    'bank_name' => $paymentMethod->bank_name,
-                    'account_number' => $paymentMethod->account_number,
-                    'is_cash' => $paymentMethod->is_cash,
-                    'balance' => $balance,
-                ];
-            })
-            ->values()
-            ->all();
     }
 
     public function excel(Request $request)
@@ -162,5 +76,95 @@ class ReportController extends Controller
     public function pdf(Request $request)
     {
         return view('reports.print', $this->data($request));
+    }
+
+    public function taxes(Request $request)
+    {
+        return view('reports.taxes', $this->taxData($request));
+    }
+
+    public function taxesExcel(Request $request)
+    {
+        $report = $this->taxData($request);
+        $lines = [['Fecha', 'Comprobante', 'Tercero', 'Código PUC', 'Cuenta', 'Detalle', 'Débito', 'Crédito']];
+        foreach ($report['rows'] as $row) {
+            $lines[] = [
+                $row->date,
+                $row->document,
+                $row->third_party,
+                $row->code,
+                $row->account,
+                $row->detail,
+                number_format((float) $row->debit, 2, '.', ''),
+                number_format((float) $row->credit, 2, '.', ''),
+            ];
+        }
+        $content = collect($lines)->map(fn ($line) => collect($line)->map(fn ($value) => '"'.str_replace('"', '""', (string) $value).'"')->implode(';'))->implode("\r\n");
+
+        return response("\xEF\xBB\xBF".$content, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="reporte-impuestos-'.$report['from'].'-'.$report['to'].'.csv"',
+        ]);
+    }
+
+    private function taxData(Request $request): array
+    {
+        $companyId = (int) session('company_id');
+        $filters = validator([
+            'from' => $request->query('from', now()->startOfMonth()->toDateString()),
+            'to' => $request->query('to', now()->toDateString()),
+            'account_from' => $request->query('account_from'),
+            'account_to' => $request->query('account_to'),
+        ], [
+            'from' => ['required', 'date_format:Y-m-d'],
+            'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'account_from' => ['nullable', 'integer', Rule::exists('chart_of_accounts', 'id')->where('company_id', $companyId)],
+            'account_to' => ['nullable', 'integer', Rule::exists('chart_of_accounts', 'id')->where('company_id', $companyId)],
+        ], [
+            'to.after_or_equal' => 'La fecha final debe ser igual o posterior a la fecha inicial.',
+            'account_from.exists' => 'La cuenta inicial no pertenece a la empresa activa.',
+            'account_to.exists' => 'La cuenta final no pertenece a la empresa activa.',
+        ])->validate();
+
+        $accounts = ChartOfAccount::query()
+            ->where('active', true)
+            ->where('allows_posting', true)
+            ->orderBy('code')
+            ->get(['id', 'code', 'name']);
+        $accountFrom = $accounts->firstWhere('id', (int) ($filters['account_from'] ?? 0));
+        $accountTo = $accounts->firstWhere('id', (int) ($filters['account_to'] ?? 0));
+
+        $rows = DB::table('accounting_voucher_lines as lines')
+            ->join('accounting_vouchers as vouchers', 'vouchers.id', '=', 'lines.accounting_voucher_id')
+            ->join('chart_of_accounts as accounts', 'accounts.id', '=', 'lines.chart_of_account_id')
+            ->where('lines.company_id', $companyId)
+            ->where('vouchers.company_id', $companyId)
+            ->where('accounts.company_id', $companyId)
+            ->whereNull('vouchers.deleted_at')
+            ->whereBetween('vouchers.voucher_date', [$filters['from'], $filters['to']])
+            ->when($accountFrom, fn ($query) => $query->where('accounts.code', '>=', $accountFrom->code))
+            ->when($accountTo, fn ($query) => $query->where('accounts.code', '<=', $accountTo->code))
+            ->orderBy('vouchers.voucher_date')
+            ->orderBy('accounts.code')
+            ->select([
+                'vouchers.voucher_date as date',
+                'vouchers.consecutive as document',
+                'vouchers.third_party',
+                'accounts.code',
+                'accounts.name as account',
+                'lines.detail',
+                'lines.debit',
+                'lines.credit',
+            ])
+            ->get();
+
+        return [
+            'from' => $filters['from'],
+            'to' => $filters['to'],
+            'accountFrom' => $accountFrom,
+            'accountTo' => $accountTo,
+            'accounts' => $accounts,
+            'rows' => $rows,
+        ];
     }
 }

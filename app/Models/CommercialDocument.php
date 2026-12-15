@@ -23,8 +23,6 @@ class CommercialDocument extends Model
         'remission' => 'Remisión',
         'purchase_order' => 'Orden de compra',
         'customer_credit_note' => 'Nota crédito clientes',
-        'customer_debit_note' => 'Nota débito clientes',
-        'supplier_credit_note' => 'Nota crédito proveedores',
         'supplier_debit_note' => 'Nota débito proveedores',
     ];
 
@@ -37,8 +35,6 @@ class CommercialDocument extends Model
             'due_date' => 'date',
             'converted_at' => 'datetime',
             'accounted_at' => 'datetime',
-            'dian_response' => 'array',
-            'dian_sent_at' => 'datetime',
         ];
     }
 
@@ -50,11 +46,6 @@ class CommercialDocument extends Model
     public function thirdParty(): BelongsTo
     {
         return $this->belongsTo(ThirdParty::class);
-    }
-
-    public function paymentMethod(): BelongsTo
-    {
-        return $this->belongsTo(PaymentMethod::class);
     }
 
     public function convertedSale(): BelongsTo

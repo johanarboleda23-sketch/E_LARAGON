@@ -29,6 +29,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class CashRegisterController extends Controller
 {
@@ -80,10 +81,17 @@ class CashRegisterController extends Controller
             ->first();
         if ($openSession) {
             $openSession->recalculateExpectedCash();
-            $openSession->load(['expenses', 'movements.sale']);
+            $openSession->load([
+                'expenses',
+                'movements.paymentMethod',
+                'movements.sale.paymentMethod',
+                'movements.sale.payments.paymentMethod',
+                'movements.sale.creditNotes',
+                'movements.sale.debitNotes',
+            ]);
         }
         $dailySaleMovements = $openSession
-            ? $openSession->movements->where('movement_type', 'daily_sale')->sortBy('id')->values()
+            ? $openSession->movements->where('movement_type', 'daily_sale')->sortBy('id')->unique('sale_id')->values()
             : collect();
         $payableProviders = $openSession
             ? Purchase::query()
@@ -108,6 +116,7 @@ class CashRegisterController extends Controller
         $recentSessions = CashRegisterSession::query()
             ->where('fund_type', $fundType)
             ->where('status', 'closed')
+            ->with('accountingVoucher')
             ->latest('closed_at')
             ->take(15)
             ->get();
@@ -118,7 +127,7 @@ class CashRegisterController extends Controller
             ? DeliveryRoute::query()->find($selectedRouteId)
             : null;
         $deliveryStops = $selectedRoute
-            ? $selectedRoute->stops()->with(['sale.details.item', 'returns'])->get()
+            ? $selectedRoute->stops()->with(['sale.details.item', 'sale.paymentMethod.account', 'paymentMethod.account', 'returns'])->get()
             : collect();
         $availableSales = Sale::query()
             ->whereNotIn('id', DeliveryStop::query()->whereNotNull('sale_id')->select('sale_id'))
@@ -131,6 +140,7 @@ class CashRegisterController extends Controller
             ->get()
             ->filter(fn (Sale $sale): bool => $sale->balanceDue((float) $sale->total) > 0);
         $availableItems = Item::query()->with('unitConversions')->where('type', 'producto')->orderBy('name')->get();
+        $paymentMethods = PaymentMethod::query()->with('account')->orderBy('name')->get();
 
         return view('cash-register.index', [
             'fundType' => $fundType,
@@ -145,6 +155,7 @@ class CashRegisterController extends Controller
             'availableSales' => $availableSales,
             'receivableSales' => $receivableSales,
             'availableItems' => $availableItems,
+            'paymentMethods' => $paymentMethods,
             'settlementActions' => self::SETTLEMENT_ACTIONS,
             'selectedVoucher' => $selectedVoucher,
             'dailySaleMovements' => $dailySaleMovements,
@@ -170,7 +181,7 @@ class CashRegisterController extends Controller
 
             $sales = Sale::query()
                 ->whereDate('sale_date', $saleDate)
-                ->with(['paymentMethod.account', 'payments', 'creditNotes', 'debitNotes'])
+                ->with(['paymentMethod.account', 'payments.paymentMethod.account', 'creditNotes', 'debitNotes'])
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->get();
@@ -210,16 +221,18 @@ class CashRegisterController extends Controller
                         $payment = $sale->payments()->create([
                             'amount' => $amount,
                             'payment_date' => $saleDate,
+                            'payment_method_id' => $sale->payment_method_id,
                             'method' => $method,
                             'notes' => 'Importado al arqueo diario',
                             'created_by' => auth()->id(),
                         ]);
-                        $voucher = $this->postCashPayment($payment, $sale, $method);
+                        $voucher = $this->postCashPayment($payment, $sale, $method, $sale->paymentMethod);
                         $paymentMethod = $this->cashMovementMethod($method, $sale->paymentMethod);
                         $session->movements()->create([
                             'company_id' => $session->company_id,
                             'sale_id' => $sale->id,
                             'payment_id' => $payment->id,
+                            'payment_method_id' => $sale->payment_method_id,
                             'accounting_voucher_id' => $voucher->id,
                             'created_by' => auth()->id(),
                             'movement_type' => 'daily_sale',
@@ -240,12 +253,14 @@ class CashRegisterController extends Controller
                             continue;
                         }
 
-                        $method = $this->resolveCashMethod($sale->paymentMethod, $payment->method);
+                        $paymentMethodRecord = $payment->paymentMethod ?? $sale->paymentMethod;
+                        $method = $this->resolveCashMethod($paymentMethodRecord, $payment->method);
                         if ($method === null) {
                             $session->movements()->create([
                                 'company_id' => $session->company_id,
                                 'sale_id' => $sale->id,
                                 'payment_id' => $payment->id,
+                                'payment_method_id' => $sale->payment_method_id,
                                 'created_by' => auth()->id(),
                                 'movement_type' => 'daily_sale',
                                 'payment_method' => 'credit',
@@ -254,12 +269,13 @@ class CashRegisterController extends Controller
                             ]);
                             $totals['credit'] += (float) $payment->amount;
                         } else {
-                            $voucher = $this->postCashPayment($payment, $sale, $method);
-                            $paymentMethod = $this->cashMovementMethod($method, $sale->paymentMethod);
+                            $voucher = $this->postCashPayment($payment, $sale, $method, $paymentMethodRecord);
+                            $paymentMethod = $this->cashMovementMethod($method, $paymentMethodRecord);
                             $session->movements()->create([
                                 'company_id' => $session->company_id,
                                 'sale_id' => $sale->id,
                                 'payment_id' => $payment->id,
+                                'payment_method_id' => $payment->payment_method_id ?? $sale->payment_method_id,
                                 'accounting_voucher_id' => $voucher->id,
                                 'created_by' => auth()->id(),
                                 'movement_type' => 'daily_sale',
@@ -368,7 +384,7 @@ class CashRegisterController extends Controller
             )->all(),
         ]);
 
-        DB::transaction(function () use ($cashRegisterSession, $data): void {
+        $voucherId = DB::transaction(function () use ($cashRegisterSession, $data): ?int {
             $cashRegisterSession = CashRegisterSession::query()->lockForUpdate()->findOrFail($cashRegisterSession->id);
             abort_unless($cashRegisterSession->isOpen(), 422, 'Esta sesión ya está cerrada.');
             $cashRegisterSession->closed_at = now();
@@ -389,6 +405,45 @@ class CashRegisterController extends Controller
             $cashRegisterSession->status = 'closed';
             $cashRegisterSession->closed_by = auth()->id();
             $cashRegisterSession->save();
+
+            if (abs((float) $cashRegisterSession->difference) < 0.01) {
+                return null;
+            }
+
+            $this->periodService->assertWritable(
+                $cashRegisterSession->difference > 0 ? 'income' : 'expenses',
+                $cashRegisterSession->closed_at->toDateString(),
+            );
+
+            $cashAccountId = $this->postingAccountId('1105');
+            $adjustmentAccountId = $this->postingAccountId($cashRegisterSession->difference > 0 ? '4205' : '5195');
+            abort_unless($cashAccountId && $adjustmentAccountId, 422, 'Configura las cuentas PUC 1105 y 4205/5195 para legalizar la diferencia de caja.');
+
+            $amount = abs((float) $cashRegisterSession->difference);
+            $isSurplus = $cashRegisterSession->difference > 0;
+            $voucher = $this->accountingEntryService->post([
+                'voucher_type' => 'legalizacion_caja',
+                'consecutive' => $this->nextLegalizationConsecutive($cashRegisterSession->closed_at),
+                'voucher_date' => $cashRegisterSession->closed_at->toDateString(),
+                'third_party' => 'Caja '.$cashRegisterSession->fund_type,
+                'description' => 'Legalización de caja '.$cashRegisterSession->id,
+            ], new Collection([
+                [
+                    'chart_of_account_id' => $isSurplus ? $cashAccountId : $adjustmentAccountId,
+                    'detail' => $isSurplus ? 'Sobrante de caja' : 'Faltante de caja',
+                    'debit' => $amount,
+                    'credit' => 0,
+                ],
+                [
+                    'chart_of_account_id' => $isSurplus ? $adjustmentAccountId : $cashAccountId,
+                    'detail' => $isSurplus ? 'Ingreso por sobrante de caja' : 'Ajuste por faltante de caja',
+                    'debit' => 0,
+                    'credit' => $amount,
+                ],
+            ]));
+            $cashRegisterSession->update(['accounting_voucher_id' => $voucher->id]);
+
+            return $voucher->id;
         });
         $cashRegisterSession->refresh();
 
@@ -398,7 +453,9 @@ class CashRegisterController extends Controller
                 ? 'Caja cerrada con sobrante de $'.number_format($cashRegisterSession->difference, 2).'.'
                 : 'Caja cerrada con faltante de $'.number_format(abs($cashRegisterSession->difference), 2).'.');
 
-        return redirect()->route('cash-register.index', ['fund_type' => $cashRegisterSession->fund_type])->with('success', $message);
+        return redirect()->route('cash-register.index', ['fund_type' => $cashRegisterSession->fund_type])
+            ->with('success', $message)
+            ->with('preview_accounting_voucher_id', $voucherId);
     }
 
     public function settleBatch(Request $request): RedirectResponse
@@ -409,6 +466,7 @@ class CashRegisterController extends Controller
             'stops' => ['nullable', 'array'],
             'stops.*.payment_action' => ['required', 'in:1105,1120,1305,return_total,return_partial,exchange,reschedule,collection,remove'],
             'stops.*.amount_paid' => ['nullable', 'numeric', 'min:0'],
+            'stops.*.payment_method_id' => ['nullable', 'integer', Rule::exists('payment_methods', 'id')->where('company_id', (int) session('company_id'))],
             'stops.*.collection_method' => ['nullable', 'in:1105,1120'],
             'stops.*.return_quantities' => ['nullable', 'array'],
             'stops.*.return_quantities.*' => ['nullable', 'numeric', 'min:0'],
@@ -421,10 +479,17 @@ class CashRegisterController extends Controller
             'expenses.*.concept' => ['required', 'string', 'max:255'],
             'expenses.*.amount' => ['required', 'numeric', 'min:0.01'],
         ]);
-        $hasIncome = collect($data['stops'] ?? [])->contains(
-            fn (array $stop): bool => in_array($stop['payment_action'] ?? null, ['1105', '1120', 'collection'], true)
-                && (float) ($stop['amount_paid'] ?? 0) > 0,
-        );
+        $stops = collect($data['stops'] ?? []);
+        $selectedMethodIds = $stops->pluck('payment_method_id')->filter()->map(fn ($id): int => (int) $id)->unique();
+        $settlementPaymentMethodIds = PaymentMethod::query()
+            ->with('account')
+            ->whereIn('id', $selectedMethodIds)
+            ->get()
+            ->filter(fn (PaymentMethod $paymentMethod): bool => $this->resolveCashMethod($paymentMethod) !== null)
+            ->modelKeys();
+        $hasIncome = $stops->contains(fn (array $stop): bool => (float) ($stop['amount_paid'] ?? 0) > 0
+            && (in_array($stop['payment_action'] ?? null, ['1105', '1120', 'collection'], true)
+                || in_array((int) ($stop['payment_method_id'] ?? 0), $settlementPaymentMethodIds, true)));
         if ($hasIncome) {
             $this->periodService->assertWritable('income', now()->toDateString());
         }
@@ -448,8 +513,11 @@ class CashRegisterController extends Controller
                 $sale = Sale::query()->lockForUpdate()->findOrFail($stop->sale_id);
 
                 $action = $stopData['payment_action'];
+                $selectedPaymentMethod = isset($stopData['payment_method_id'])
+                    ? PaymentMethod::query()->with('account')->findOrFail($stopData['payment_method_id'])
+                    : null;
                 if ($action === 'remove') {
-                    $stop->update(['sale_id' => null, 'payment_action' => null, 'collected_amount' => 0, 'payment_method' => null]);
+                    $stop->update(['sale_id' => null, 'payment_action' => null, 'collected_amount' => 0, 'payment_method' => null, 'payment_method_id' => null]);
 
                     continue;
                 }
@@ -532,9 +600,21 @@ class CashRegisterController extends Controller
                     continue;
                 }
 
-                $method = $action === 'collection' ? ($stopData['collection_method'] ?? null) : $action;
+                $method = $action === 'collection'
+                    ? ($selectedPaymentMethod ? $this->resolveCashMethod($selectedPaymentMethod) : ($stopData['collection_method'] ?? null))
+                    : $action;
+                if ($selectedPaymentMethod && in_array($action, ['1105', '1120', '1305'], true)) {
+                    $method = $this->resolveCashMethod($selectedPaymentMethod);
+                    if ($method === null) {
+                        abort_unless($this->isCreditPaymentMethod($selectedPaymentMethod), 422, 'La forma de pago seleccionada no tiene una cuenta PUC de caja o banco configurada.');
+                        $method = '1305';
+                        $action = '1305';
+                    } else {
+                        $action = $selectedPaymentMethod->is_cash || str_starts_with($method, '1105') ? '1105' : '1120';
+                    }
+                }
                 if ($action === 'collection') {
-                    abort_unless(in_array($method, ['1105', '1120'], true), 422, 'Selecciona efectivo o banco para el cobro de cartera.');
+                    abort_unless(is_string($method) && str_starts_with($method, '11'), 422, 'Selecciona una forma de pago de caja o banco para el cobro de cartera.');
                 }
                 $amount = $method === '1305' ? 0 : (float) ($stopData['amount_paid'] ?? 0);
                 $movement = $session->movements()
@@ -545,9 +625,14 @@ class CashRegisterController extends Controller
                 $balance = $sale->balanceDue((float) $sale->total)
                     + (float) ($existingPayment?->amount ?? 0);
                 abort_if($amount > $balance + 0.01, 422, 'El recaudo supera el saldo pendiente de la factura.');
+                $movementAmount = $method === '1305' ? $balance : $amount;
+                $hasConfiguredPaymentAccount = $selectedPaymentMethod?->account?->active
+                    && $selectedPaymentMethod->account->allows_posting
+                    && in_array((int) $selectedPaymentMethod->account->class, [1, 2], true);
                 $accountingVoucher = null;
 
-                if (in_array($method, ['1105', '1120'], true) && $amount > 0) {
+                if (is_string($method) && $method !== '1305' && $amount > 0
+                    && (str_starts_with($method, '11') || $hasConfiguredPaymentAccount)) {
                     $paymentData = [
                         'amount' => $amount,
                         'payment_date' => now()->toDateString(),
@@ -561,7 +646,7 @@ class CashRegisterController extends Controller
                     } else {
                         $existingPayment = $sale->payments()->create($paymentData);
                     }
-                    $accountingVoucher = $this->postCashPayment($existingPayment, $sale, $method);
+                    $accountingVoucher = $this->postCashPayment($existingPayment, $sale, $method, $selectedPaymentMethod);
                     $lastVoucherId = $accountingVoucher->id;
                 } elseif ($existingPayment) {
                     $this->removeAccountingVoucher($movement?->accounting_voucher_id);
@@ -573,6 +658,7 @@ class CashRegisterController extends Controller
                     'payment_action' => $action,
                     'collected_amount' => $amount,
                     'payment_method' => $method,
+                    'payment_method_id' => $selectedPaymentMethod?->id,
                 ]);
 
                 $movementType = $action === 'collection' ? 'receivable_collection' : 'collection';
@@ -580,15 +666,12 @@ class CashRegisterController extends Controller
                     'company_id' => $session->company_id,
                     'sale_id' => $stop->sale_id,
                     'payment_id' => $existingPayment?->id,
+                    'payment_method_id' => $selectedPaymentMethod?->id,
                     'accounting_voucher_id' => $accountingVoucher?->id,
                     'movement_type' => $movementType,
                     'created_by' => auth()->id(),
-                    'payment_method' => match ($method) {
-                        '1105' => 'cash',
-                        '1120' => 'bank',
-                        default => 'credit',
-                    },
-                    'amount' => $amount,
+                    'payment_method' => $method === '1305' ? 'credit' : $this->cashMovementMethod((string) $method, $selectedPaymentMethod),
+                    'amount' => $movementAmount,
                     'notes' => 'Factura '.$sale->invoice_number,
                 ];
                 if ($movement) {
@@ -760,9 +843,11 @@ class CashRegisterController extends Controller
         ]));
     }
 
-    private function postCashPayment(Payment $payment, Sale $sale, string $method): AccountingVoucher
+    private function postCashPayment(Payment $payment, Sale $sale, string $method, ?PaymentMethod $paymentMethod = null): AccountingVoucher
     {
-        $debitAccountId = $this->postingAccountId($method);
+        $debitAccountId = $paymentMethod?->account?->active && $paymentMethod->account->allows_posting
+            ? (int) $paymentMethod->chart_of_account_id
+            : $this->postingAccountId($method);
         $receivableAccountId = $this->postingAccountId('1305');
         abort_unless($debitAccountId && $receivableAccountId, 422, 'Configura las cuentas PUC 1105/1120 y 1305 para contabilizar el recaudo.');
 
@@ -805,6 +890,13 @@ class CashRegisterController extends Controller
         if ($accountCode && str_starts_with($accountCode, '11')) {
             return $accountCode;
         }
+        if ($accountCode && str_starts_with($accountCode, '1305')) {
+            return null;
+        }
+        if ($accountCode && in_array((int) $paymentMethod?->account?->class, [1, 2], true)
+            && $paymentMethod->account->active && $paymentMethod->account->allows_posting) {
+            return $accountCode;
+        }
 
         $name = Str::lower(Str::ascii($paymentMethod?->name ?? $storedMethod));
         if (Str::contains($name, ['efectivo', 'caja'])) {
@@ -817,9 +909,22 @@ class CashRegisterController extends Controller
         return null;
     }
 
+    private function isCreditPaymentMethod(PaymentMethod $paymentMethod): bool
+    {
+        $accountCode = $paymentMethod->account?->code;
+        $name = Str::lower(Str::ascii($paymentMethod->name));
+
+        return ($accountCode && str_starts_with($accountCode, '1305'))
+            || Str::contains($name, ['credito', 'crédito']);
+    }
+
     private function cashMovementMethod(string $method, ?PaymentMethod $paymentMethod): string
     {
-        return $method === '1105' || $paymentMethod?->is_cash ? 'cash' : 'bank';
+        if (str_starts_with($method, '1105') || $paymentMethod?->is_cash) {
+            return 'cash';
+        }
+
+        return str_starts_with($method, '11') ? 'bank' : 'other';
     }
 
     private function createDailySaleCreditMovement(CashRegisterSession $session, Sale $sale, float $amount): void
@@ -827,12 +932,30 @@ class CashRegisterController extends Controller
         $session->movements()->create([
             'company_id' => $session->company_id,
             'sale_id' => $sale->id,
+            'payment_method_id' => $sale->payment_method_id,
             'created_by' => auth()->id(),
             'movement_type' => 'daily_sale',
             'payment_method' => 'credit',
             'amount' => $amount,
             'notes' => 'Saldo pendiente factura '.$sale->invoice_number,
         ]);
+    }
+
+    private function nextLegalizationConsecutive(Carbon $closedAt): string
+    {
+        $year = $closedAt->format('Y');
+        $prefix = 'LC-'.$year.'-';
+        $lastConsecutive = AccountingVoucher::query()
+            ->where('consecutive', 'like', $prefix.'%')
+            ->lockForUpdate()
+            ->orderByDesc('id')
+            ->value('consecutive');
+
+        $lastNumber = $lastConsecutive
+            ? (int) preg_replace('/^'.preg_quote($prefix, '/').'/', '', (string) $lastConsecutive)
+            : 0;
+
+        return $prefix.str_pad((string) ($lastNumber + 1), 4, '0', STR_PAD_LEFT);
     }
 
     private function removeAccountingVoucher(?int $voucherId): void
@@ -900,6 +1023,28 @@ class CashRegisterController extends Controller
             ->where('allows_posting', true)
             ->orderBy('code')
             ->value('id');
+    }
+
+    public function attachInvoice(Request $request, DeliveryRoute $route): RedirectResponse
+    {
+        $data = $request->validate([
+            'sale_id' => ['required', 'integer', Rule::exists('sales', 'id')->where('company_id', (int) session('company_id'))],
+        ]);
+        $sale = Sale::query()->findOrFail($data['sale_id']);
+        abort_if(DeliveryStop::query()->where('sale_id', $sale->id)->exists(), 422, 'Esta factura ya está asignada a un lote.');
+
+        DeliveryStop::create([
+            'company_id' => $route->company_id,
+            'delivery_route_id' => $route->id,
+            'sale_id' => $sale->id,
+            'sequence' => (int) $route->stops()->max('sequence') + 1,
+            'customer_name' => $sale->customer_name,
+            'address' => '',
+            'difficulty_score' => 50,
+            'status' => 'pending',
+        ]);
+
+        return back()->with('success', 'Factura agregada al lote sin modificar sus productos ni inventario.');
     }
 
     public function removeInvoice(DeliveryStop $stop): RedirectResponse

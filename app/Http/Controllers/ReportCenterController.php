@@ -19,8 +19,12 @@ use Illuminate\View\View;
 
 class ReportCenterController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View|RedirectResponse
     {
+        if ($request->hasAny(['from', 'to', 'type'])) {
+            return app(ReportController::class)->index($request);
+        }
+
         return view('reports.home');
     }
 

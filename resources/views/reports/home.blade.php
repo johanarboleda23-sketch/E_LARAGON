@@ -11,6 +11,11 @@
 
     <main class="min-h-[calc(100vh-65px)] bg-[#f3f5f1] px-4 py-8 sm:px-8">
         <div class="mx-auto max-w-6xl">
+            @if ($errors->any())
+                <div role="alert" class="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                    {{ $errors->first() }}
+                </div>
+            @endif
             <section class="rounded-lg bg-[#227c70] px-6 py-7 text-white sm:px-8">
                 <p class="text-[11px] font-bold uppercase tracking-[0.2em] text-[#b8e3d7]">Centro de informes</p>
                 <h1 class="mt-2 text-3xl font-black">Consulta financiera</h1>

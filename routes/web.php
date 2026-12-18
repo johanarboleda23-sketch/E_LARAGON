@@ -6,6 +6,7 @@ use App\Http\Controllers\CashRegisterController;
 use App\Http\Controllers\ChartOfAccountController;
 use App\Http\Controllers\CommercialDocumentController;
 use App\Http\Controllers\CompanyController;
+use App\Http\Controllers\FinancialStatementsController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\PurchaseController;
@@ -73,6 +74,9 @@ Route::middleware(['auth', 'company'])->group(function () {
     Route::get('/reportes/impuestos/excel', [ReportController::class, 'taxesExcel'])->name('reports.taxes.excel');
     Route::get('/reportes/excel', [ReportController::class, 'excel'])->name('reports.excel');
     Route::get('/reportes/pdf', [ReportController::class, 'pdf'])->name('reports.pdf');
+    Route::get('/reportes/estados-financieros', [FinancialStatementsController::class, 'index'])->name('reports.financial-statements.index');
+    Route::get('/reportes/estados-financieros/excel', [FinancialStatementsController::class, 'excel'])->name('reports.financial-statements.excel');
+    Route::get('/reportes/estados-financieros/pdf', [FinancialStatementsController::class, 'pdf'])->name('reports.financial-statements.pdf');
     // Cable 1: El cargador robotizado del XML de la DIAN (En singular impecable)
     Route::post('/purchases/import-xml', [PurchaseController::class, 'importXML'])->name('purchases.import-xml');
 

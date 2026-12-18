@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Company;
+use App\Models\EmployeeContract;
 use App\Models\ThirdParty;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -93,6 +94,8 @@ class ThirdPartyControllerTest extends TestCase
         $response = $this->get(route('third-parties.index'));
 
         $response->assertSee('Editar')
+            ->assertSee('Buscar empleado por cédula registrada')
+            ->assertSee(route('third-parties.lookup-employee'))
             ->assertSee('Autocompletar desde PDF del RUT')
             ->assertSee('Responsabilidades fiscales (RUT, casilla 53)')
             ->assertSee('DV (si aplica)')
@@ -275,6 +278,65 @@ class ThirdPartyControllerTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.name', 'Acme Local');
+    }
+
+    public function test_employee_lookup_by_cedula_returns_the_active_contract_details_for_the_current_company(): void
+    {
+        $company = $this->authenticateWithCompany();
+        $employee = ThirdParty::create([
+            'company_id' => $company->id,
+            'type' => 'natural',
+            'name' => 'Empleado de prueba',
+            'document' => '12.345.678',
+            'email' => 'empleado@example.com',
+            'phone' => '3001234567',
+            'is_employee' => true,
+            'active' => true,
+        ]);
+        EmployeeContract::create([
+            'company_id' => $company->id,
+            'third_party_id' => $employee->id,
+            'consecutive' => 'CTR-E-00001',
+            'employee_initial' => 'E',
+            'start_date' => now()->subMonth()->toDateString(),
+            'contract_type' => 'indefinido',
+            'salary' => 2500000,
+            'eps_name' => 'EPS de prueba',
+            'afp_name' => 'AFP de prueba',
+            'arl_risk_class' => 3,
+            'compensation_fund_name' => 'Caja de prueba',
+            'active' => true,
+        ]);
+
+        $this->getJson(route('third-parties.lookup-employee', ['document' => '12345678']))
+            ->assertOk()
+            ->assertJsonPath('employee.id', $employee->id)
+            ->assertJsonPath('employee.name', 'Empleado de prueba')
+            ->assertJsonPath('employee.salary', 2500000)
+            ->assertJsonPath('employee.eps_name', 'EPS de prueba')
+            ->assertJsonPath('employee.arl_risk_class', 3);
+
+        $otherCompany = Company::factory()->create();
+        ThirdParty::create([
+            'company_id' => $otherCompany->id,
+            'type' => 'natural',
+            'name' => 'Empleado de otra empresa',
+            'document' => '87654321',
+            'is_employee' => true,
+            'active' => true,
+        ]);
+        $this->getJson(route('third-parties.lookup-employee', ['document' => '87654321']))
+            ->assertNotFound()
+            ->assertJsonPath('found', false);
+    }
+
+    public function test_employee_lookup_returns_not_found_for_unknown_cedula(): void
+    {
+        $this->authenticateWithCompany();
+
+        $this->getJson(route('third-parties.lookup-employee', ['document' => '12345678']))
+            ->assertNotFound()
+            ->assertJsonPath('found', false);
     }
 
     public function test_third_party_details_are_not_available_from_another_company(): void

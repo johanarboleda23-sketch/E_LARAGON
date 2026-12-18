@@ -12,6 +12,7 @@ use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\ReportCenterController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\RetentionCertificateController;
 use App\Http\Controllers\SaleController;
 use App\Http\Controllers\SupportDocumentController;
 use App\Http\Controllers\ThirdPartyController;

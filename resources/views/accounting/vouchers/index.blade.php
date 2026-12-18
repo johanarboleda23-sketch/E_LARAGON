@@ -27,7 +27,7 @@
                 <form method="POST" action="{{ route('accounting.vouchers.store') }}" id="voucher-form">
                     @csrf
                     @if($commercialDocument)<input type="hidden" name="commercial_document_id" value="{{ $commercialDocument->id }}">@endif
-                    <div class="grid gap-4 sm:grid-cols-2">
+                    <div class="grid gap-4 sm:grid-cols-3">
                         <div>
                             <label class="mb-1 block text-xs font-semibold text-gray-600">Tipo de comprobante</label>
                             <select name="voucher_type" required class="w-full rounded-md border-gray-300 text-sm">
@@ -43,27 +43,27 @@
                             </select>
                         </div>
                         <div>
-                            <label class="mb-1 block text-xs font-semibold text-gray-600">Fecha</label>
+                            <label class="mb-1 block text-xs font-semibold text-gray-600">Fecha de elaboración</label>
                             <input type="date" name="voucher_date" value="{{ old('voucher_date', $voucherPrefill['voucher_date'] ?? now()->toDateString()) }}" required class="w-full rounded-md border-gray-300 text-sm">
                         </div>
                         <div>
                             <label class="mb-1 block text-xs font-semibold text-gray-600">Consecutivo</label>
                             <input type="text" name="consecutive" value="{{ old('consecutive', $voucherPrefill['consecutive'] ?? 'COM-'.now()->format('YmdHis')) }}" required class="w-full rounded-md border-gray-300 text-sm">
                         </div>
-                        <div>
-                            <label class="mb-1 block text-xs font-semibold text-gray-600">Tercero</label>
-                            <select name="third_party" id="third-party-select" class="w-full rounded-md border-gray-300 text-sm"><option value="">Seleccione tercero</option><optgroup label="Proveedores">@foreach($suppliers as $supplier)<option data-profile="supplier" value="{{ $supplier->name }}" @selected(old('third_party', $voucherPrefill['third_party'] ?? null) === $supplier->name)>{{ $supplier->name }}</option>@endforeach</optgroup><optgroup label="Clientes">@foreach($customers as $customer)<option data-profile="customer" value="{{ $customer->name }}" @selected(old('third_party', $voucherPrefill['third_party'] ?? null) === $customer->name)>{{ $customer->name }}</option>@endforeach</optgroup></select>
-                        </div>
                     </div>
-                    <div class="mt-4">
-                        <label class="mb-1 block text-xs font-semibold text-gray-600">Descripción</label>
-                            <textarea name="description" rows="2" class="w-full rounded-md border-gray-300 text-sm">{{ old('description', $voucherPrefill['description'] ?? '') }}</textarea>
-                    </div>
+                    <input type="hidden" name="third_party" id="third-party-select" value="{{ old('third_party', $voucherPrefill['third_party'] ?? '') }}">
+                    @php
+                        $thirdPartyOptions = collect()
+                            ->merge($customers->map(fn ($party) => ['name' => $party->name, 'profile' => 'customer', 'label' => $party->name]))
+                            ->merge($suppliers->map(fn ($party) => ['name' => $party->name, 'profile' => 'supplier', 'label' => $party->name]))
+                            ->merge($employees->map(fn ($party) => ['name' => $party->name, 'profile' => 'employee', 'label' => $party->name.($party->document ? ' · '.$party->document : '')]))
+                            ->values();
+                    @endphp
 
                     <div class="mt-6 overflow-x-auto">
                         <table class="w-full text-left text-sm">
-                            <thead class="border-b bg-gray-50 text-xs uppercase text-gray-500">
-                                <tr><th class="p-2">Cuenta PUC</th><th class="p-2">Detalle</th><th class="p-2">Débito</th><th class="p-2">Crédito</th><th></th></tr>
+                            <thead class="bg-gray-100 text-xs font-bold text-gray-700">
+                                <tr><th class="p-2">#</th><th class="p-2">Cuenta contable</th><th class="p-2">Tercero</th><th class="p-2">Detalle contable</th><th class="p-2">Descripción</th><th class="p-2">Débito</th><th class="p-2">Crédito</th><th></th></tr>
                             </thead>
                             <tbody id="voucher-lines">
                                 <tr class="voucher-line border-b">

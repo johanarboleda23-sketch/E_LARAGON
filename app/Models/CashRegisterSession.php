@@ -92,6 +92,7 @@ class CashRegisterSession extends Model
             ->sum('total_debit');
 
         $movementCashIn = (float) $this->movements()
+            ->where('is_included', true)
             ->whereIn('payment_method', ['cash', '1105'])
             ->whereIn('movement_type', ['collection', 'receivable_collection', 'exchange_difference', 'daily_sale'])
             ->whereNull('accounting_voucher_id')

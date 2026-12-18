@@ -99,5 +99,5 @@
         </table>
     </div>
 </div>
-</body>
-</html>
+</div>
+</x-app-layout>

@@ -10,6 +10,7 @@
     </style>
 </head>
 <body>
+@include('layouts.navigation', ['standalone' => true])
 <div class="sale-shell">
     <form method="POST" action="{{ route('sales.store') }}" id="sale-form">
         @csrf

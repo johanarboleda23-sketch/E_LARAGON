@@ -5,14 +5,19 @@ namespace App\Http\Controllers;
 use App\Models\ChartOfAccount;
 use App\Models\PayrollRun;
 use App\Models\Purchase;
+use App\Models\RetentionCertificate;
 use App\Models\Sale;
 use App\Models\SupportDocument;
+use App\Models\ThirdParty;
+use App\Services\FinancialReportService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class ReportController extends Controller
 {
+    public function __construct(private readonly FinancialReportService $financialReports) {}
+
     private function data(Request $request): array
     {
         $filters = validator([

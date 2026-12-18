@@ -24,10 +24,6 @@
                 @foreach([
                     ['label' => 'Liquidación', 'icon' => '◎', 'href' => '#liquidacion', 'active' => true],
                     ['label' => 'Seguridad social', 'icon' => '＋', 'href' => '#seguridad-social', 'active' => false],
-                    ['label' => 'Novedades', 'icon' => '△', 'href' => '#novedades', 'active' => false],
-                    ['label' => 'Prestaciones', 'icon' => '◇', 'href' => '#prestaciones', 'active' => false],
-                    ['label' => 'Contabilización', 'icon' => '▥', 'href' => '#contabilizacion', 'active' => false],
-                    ['label' => 'Desprendibles', 'icon' => '▤', 'href' => '#desprendibles', 'active' => false],
                     ['label' => 'Historial', 'icon' => '◷', 'href' => '#historial', 'active' => false],
                     ['label' => 'Configuración', 'icon' => '⚙', 'href' => '#configuracion', 'active' => false],
                 ] as $module)
@@ -40,6 +36,12 @@
 
             @if(session('success'))
                 <div class="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">{{ session('success') }}</div>
+            @endif
+            @if(session('error'))
+                <div role="alert" class="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{{ session('error') }}</div>
+            @endif
+            @if($errors->any())
+                <div role="alert" class="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{{ $errors->first() }}</div>
             @endif
 
             <div class="mt-5 grid gap-5 lg:grid-cols-[1fr_360px]">
@@ -88,7 +90,6 @@
 
             <section id="historial" class="mt-5 rounded-2xl border border-[#d7dfd8] bg-white p-5 shadow-sm sm:p-6"><div class="flex items-center justify-between gap-3"><div><p class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#d96b4c]">03 / Historial</p><h2 class="mt-1 text-xl font-black text-[#192522]">Últimas nóminas</h2></div><span class="rounded-full bg-[#edf7f4] px-3 py-1 text-xs font-bold text-[#227c70]">{{ $runs->count() }} periodos</span></div><div class="mt-5 grid gap-3 md:grid-cols-2 lg:grid-cols-3">@forelse($runs as $run)<article class="rounded-xl border border-[#d7dfd8] bg-[#f8faf8] p-4"><div class="flex justify-between gap-3"><span class="font-black text-[#192522]">{{ $run->period }}</span><span class="text-xs font-bold text-[#227c70]">{{ ucfirst($run->status) }}</span></div><p class="mt-2 text-xs text-[#71807a]">Pago: {{ $run->payment_date->format('d/m/Y') }}</p><p class="mt-3 text-sm font-bold text-[#192522]">Neto: ${{ number_format($run->total_net, 2) }}</p>@if($run->accounting_voucher_id)<button type="button" class="mt-2 text-xs font-bold text-[#227c70]" onclick="openVoucherModal({{ $run->accounting_voucher_id }})">Asiento contable</button>@endif@foreach($run->lines as $line)<div class="mt-3 flex items-center justify-between border-t border-[#d7dfd8] pt-3 text-xs"><span>{{ $line->employee?->name }}</span>@if($line->employee?->email)<form method="POST" action="{{ route('payroll.email', $line) }}">@csrf<button class="font-bold text-[#227c70]">Enviar desprendible</button></form>@endif</div>@endforeach</article>@empty<p class="text-sm text-[#71807a]">Aún no hay nóminas calculadas.</p>@endforelse</div></section>
 
-            <div class="sr-only" id="novedades">Novedades</div><div class="sr-only" id="prestaciones">Prestaciones</div><div class="sr-only" id="contabilizacion">Contabilización</div><div class="sr-only" id="desprendibles">Desprendibles</div><div class="sr-only" id="configuracion">Configuración</div>
         </div>
     </div>
     <x-voucher-modal />

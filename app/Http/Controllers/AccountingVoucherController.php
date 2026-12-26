@@ -13,6 +13,18 @@ use Illuminate\Validation\Rule;
 
 class AccountingVoucherController extends Controller
 {
+    public const VOUCHER_TYPES = [
+        'egreso' => 'Egreso',
+        'recibo_caja' => 'Recibo de caja',
+        'ajuste_contable' => 'Ajuste contable',
+        'legalizacion_caja' => 'Legalización de caja',
+        'nomina' => 'Nómina',
+        'seguridad_social' => 'Pago de seguridad social',
+        'provision_empleados' => 'Provisión de empleados',
+        'nota_credito_cliente' => 'Nota crédito cliente',
+        'nota_debito_proveedor' => 'Nota débito proveedor',
+    ];
+
     public function __construct(private readonly AccountingEntryService $accountingEntryService) {}
 
     public function index(Request $request)

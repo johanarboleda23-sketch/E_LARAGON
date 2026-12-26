@@ -24,6 +24,7 @@ class RolePermissions
         'bulk-operations' => ['auxiliar', 'vendedor', 'contador'],
         'bank-reconciliation' => ['contador'],
         'cash-register' => ['auxiliar', 'contador'],
+        'retention-certificates' => ['auxiliar', 'contador'],
         'logistics' => ['auxiliar'],
         'numbering-resolutions' => ['contador'],
     ];

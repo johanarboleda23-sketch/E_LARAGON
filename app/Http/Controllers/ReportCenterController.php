@@ -8,6 +8,7 @@ use App\Models\PaymentMethod;
 use App\Models\Purchase;
 use App\Models\SupportDocument;
 use App\Models\ThirdParty;
+use App\Services\FinancialReportService;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,7 +26,7 @@ class ReportCenterController extends Controller
             return app(ReportController::class)->index($request);
         }
 
-        return view('reports.home');
+        return view('reports.home', ['reportDefinitions' => FinancialReportService::REPORTS]);
     }
 
     public function cashBank(): View

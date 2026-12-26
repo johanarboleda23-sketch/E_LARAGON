@@ -21,6 +21,21 @@
                 <h1 class="mt-2 text-3xl font-black">Consulta financiera</h1>
             </section>
 
+            @if (isset($reportDefinitions))
+                <section class="mt-6" aria-labelledby="financial-reports-heading">
+                    <h2 id="financial-reports-heading" class="text-sm font-black text-[#192522]">Informes financieros</h2>
+                    <div class="mt-3 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                        @foreach ($reportDefinitions as $key => $definition)
+                            <a href="{{ route('reports.financial.show', $key) }}" class="rounded-lg border border-[#d7dfd8] bg-white p-4 text-sm transition hover:border-[#227c70] hover:shadow-sm">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-[#d96b4c]">{{ $definition['group'] }}</span>
+                                <h3 class="mt-2 font-black text-[#192522]">{{ $definition['label'] }}</h3>
+                                <p class="mt-1 text-xs leading-5 text-[#71807a]">{{ $definition['description'] }}</p>
+                            </a>
+                        @endforeach
+                    </div>
+                </section>
+            @endif
+
             <nav aria-label="Submódulos de reportes" class="mt-6 grid gap-3 md:grid-cols-3">
                 <a href="{{ route('reports.cash-bank') }}" class="group flex min-h-44 flex-col rounded-lg border border-[#d7dfd8] bg-white p-5 transition hover:border-[#227c70] hover:shadow-md">
                     <span class="text-xs font-bold uppercase tracking-wider text-[#d96b4c]">Tesorería</span>

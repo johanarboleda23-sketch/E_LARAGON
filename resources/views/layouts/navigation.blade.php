@@ -21,6 +21,9 @@
                 ['label' => 'Impuestos', 'route' => 'tax-drafts.index', 'active' => 'tax-drafts.*'],
                 ['label' => 'Operaciones masivas', 'route' => 'bulk-operations.index', 'active' => 'bulk-operations.*'],
             ];
+            $quickModules = collect($quickModules)->filter(
+                fn (array $module): bool => Illuminate\Support\Facades\Route::has($module['route'])
+            )->values()->all();
         @endphp
 @endauth
 
@@ -68,6 +71,12 @@
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                         Tablero
                     </x-nav-link>
+                    @auth
+                        <x-nav-link :href="route('sales.index')" :active="request()->routeIs('sales.*')">Ventas</x-nav-link>
+                        <x-nav-link :href="route('purchases.index')" :active="request()->routeIs('purchases.*')">Compras</x-nav-link>
+                        <x-nav-link :href="route('cash-register.index')" :active="request()->routeIs('cash-register.*')">Arqueo de caja</x-nav-link>
+                        <x-nav-link :href="route('reports.index')" :active="request()->routeIs('reports.*')">Reportes</x-nav-link>
+                    @endauth
                 </div>
             </div>
 

@@ -2,13 +2,17 @@
 
 use App\Http\Controllers\AccountingVoucherController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\BankReconciliationController;
+use App\Http\Controllers\BulkOperationController;
 use App\Http\Controllers\CashRegisterController;
 use App\Http\Controllers\ChartOfAccountController;
 use App\Http\Controllers\CommercialDocumentController;
 use App\Http\Controllers\CompanyController;
+use App\Http\Controllers\FinancialReportController;
 use App\Http\Controllers\FinancialStatementsController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\PayrollController;
+use App\Http\Controllers\PosController;
 use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\ReportCenterController;
 use App\Http\Controllers\ReportController;
@@ -39,6 +43,7 @@ Route::middleware(['auth', 'company'])->group(function () {
         Route::post('/arqueo-caja/apertura', [CashRegisterController::class, 'open'])->name('cash-register.open');
         Route::post('/arqueo-caja/{cashRegisterSession}/cierre', [CashRegisterController::class, 'close'])->name('cash-register.close');
         Route::post('/arqueo-caja/{cashRegisterSession}/facturas-diarias', [CashRegisterController::class, 'importDailySales'])->name('cash-register.daily-sales.import');
+        Route::patch('/arqueo-caja/{cashRegisterSession}/facturas-diarias/{movement}/inclusion', [CashRegisterController::class, 'setDailySaleMovementIncluded'])->name('cash-register.daily-sales.include');
         Route::post('/arqueo-caja/lotes/liquidar', [CashRegisterController::class, 'settleBatch'])->name('cash-register.settle-batch');
         Route::post('/arqueo-caja/rutas/{route}/facturas', [CashRegisterController::class, 'attachInvoice'])->name('cash-register.attach-invoice');
         Route::patch('/arqueo-caja/rutas/{route}/fecha', [CashRegisterController::class, 'reschedule'])->name('cash-register.reschedule');
@@ -55,8 +60,10 @@ Route::middleware(['auth', 'company'])->group(function () {
     Route::get('/ordenes-compra', [CommercialDocumentController::class, 'index'])->defaults('documentType', 'purchase_order')->name('commercial-documents.purchase-orders');
     Route::post('/ordenes-compra', [CommercialDocumentController::class, 'store'])->defaults('documentType', 'purchase_order')->name('commercial-documents.purchase-orders.store');
     Route::get('/notas-credito-clientes', [CommercialDocumentController::class, 'index'])->defaults('documentType', 'customer_credit_note')->name('commercial-documents.customer-credit-notes');
+    Route::get('/notas-debito-clientes', [CommercialDocumentController::class, 'index'])->defaults('documentType', 'customer_credit_note')->name('commercial-documents.customer-debit-notes');
     Route::post('/notas-credito-clientes', [CommercialDocumentController::class, 'store'])->defaults('documentType', 'customer_credit_note')->name('commercial-documents.customer-credit-notes.store');
     Route::get('/notas-debito-proveedores', [CommercialDocumentController::class, 'index'])->defaults('documentType', 'supplier_debit_note')->name('commercial-documents.supplier-debit-notes');
+    Route::get('/notas-credito-proveedores', [CommercialDocumentController::class, 'index'])->defaults('documentType', 'supplier_debit_note')->name('commercial-documents.supplier-credit-notes');
     Route::post('/notas-debito-proveedores', [CommercialDocumentController::class, 'store'])->defaults('documentType', 'supplier_debit_note')->name('commercial-documents.supplier-debit-notes.store');
     Route::patch('/documentos-comerciales/{document}/consecutivo', [CommercialDocumentController::class, 'updateConsecutive'])->name('commercial-documents.consecutive');
     Route::post('/documentos-comerciales/{document}/correo', [CommercialDocumentController::class, 'email'])->name('commercial-documents.email');
@@ -78,11 +85,36 @@ Route::middleware(['auth', 'company'])->group(function () {
     Route::get('/reportes/estados-financieros', [FinancialStatementsController::class, 'index'])->name('reports.financial-statements.index');
     Route::get('/reportes/estados-financieros/excel', [FinancialStatementsController::class, 'excel'])->name('reports.financial-statements.excel');
     Route::get('/reportes/estados-financieros/pdf', [FinancialStatementsController::class, 'pdf'])->name('reports.financial-statements.pdf');
+    Route::get('/reportes/financieros/{report}', [FinancialReportController::class, 'show'])->name('reports.financial.show');
+    Route::get('/reportes/financieros/{report}/excel', [FinancialReportController::class, 'excel'])->name('reports.financial.excel');
+    Route::get('/reportes/caja-bancos-avanzado', [FinancialReportController::class, 'cashBanks'])->name('reports.cash-banks');
+    Route::get('/reportes/caja-bancos-avanzado/excel', [FinancialReportController::class, 'cashBanksExcel'])->name('reports.cash-banks.excel');
+    Route::middleware('module:retention-certificates')->group(function () {
+        Route::post('/certificados-retencion/generar', [RetentionCertificateController::class, 'generate'])->name('retention-certificates.generate');
+        Route::patch('/certificados-retencion/{certificate}', [RetentionCertificateController::class, 'update'])->name('retention-certificates.update');
+        Route::post('/certificados-retencion/{certificate}/enviar', [RetentionCertificateController::class, 'send'])->name('retention-certificates.send');
+        Route::post('/certificados-retencion/enviar-todos', [RetentionCertificateController::class, 'sendAll'])->name('retention-certificates.send-all');
+        Route::delete('/certificados-retencion/{certificate}', [RetentionCertificateController::class, 'destroy'])->name('retention-certificates.destroy');
+    });
+    Route::get('/certificados-retencion/{certificate}/documento', [RetentionCertificateController::class, 'download'])->name('retention-certificates.download');
+    Route::get('/certificados-retencion/{certificate}/editar', [RetentionCertificateController::class, 'edit'])->name('retention-certificates.edit');
     // Cable 1: El cargador robotizado del XML de la DIAN (En singular impecable)
     Route::post('/purchases/import-xml', [PurchaseController::class, 'importXML'])->name('purchases.import-xml');
 
     // Cable 2: El módulo general de gestión de compras avanzado rosa
     Route::resource('purchases', PurchaseController::class);
+    Route::get('/bancos/conciliacion', [BankReconciliationController::class, 'index'])->name('bank-reconciliation.index');
+    Route::post('/bancos/conciliacion/importar', [BankReconciliationController::class, 'import'])->name('bank-reconciliation.import');
+    Route::post('/bancos/conciliacion/{statement}/conciliar', [BankReconciliationController::class, 'reconcile'])->name('bank-reconciliation.reconcile');
+    Route::delete('/bancos/conciliacion/{statement}/desconciliar', [BankReconciliationController::class, 'unmatch'])->name('bank-reconciliation.unmatch');
+    Route::get('/bancos/conciliacion/{statement}/sugerencias', [BankReconciliationController::class, 'suggestions'])->name('bank-reconciliation.suggestions');
+    Route::get('/pos', [PosController::class, 'index'])->name('pos.index');
+    Route::get('/operaciones-masivas', [BulkOperationController::class, 'index'])->name('bulk-operations.index');
+    Route::post('/operaciones-masivas/imprimir', [BulkOperationController::class, 'print'])->name('bulk-operations.print');
+    Route::post('/operaciones-masivas/descargar', [BulkOperationController::class, 'download'])->name('bulk-operations.download');
+    Route::post('/operaciones-masivas/correo', [BulkOperationController::class, 'email'])->name('bulk-operations.email');
+    Route::post('/operaciones-masivas/dian', [BulkOperationController::class, 'dian'])->name('bulk-operations.dian');
+    Route::post('/pos', [PosController::class, 'store'])->name('pos.store');
     Route::get('/ventas', [SaleController::class, 'index'])->name('sales.index');
     Route::post('/ventas', [SaleController::class, 'store'])->name('sales.store');
     Route::post('/ventas/{sale}/correo', [SaleController::class, 'email'])->name('sales.email');
@@ -104,6 +136,7 @@ Route::middleware(['auth', 'company'])->group(function () {
     Route::get('/documento-soporte/{document}/xml', [SupportDocumentController::class, 'xml'])->name('support-documents.xml');
     Route::post('/documento-soporte/{document}/correo', [SupportDocumentController::class, 'email'])->name('support-documents.email');
     Route::get('/terceros', [ThirdPartyController::class, 'index'])->name('third-parties.index');
+    Route::get('/terceros/buscar', [ThirdPartyController::class, 'search'])->name('third-parties.search');
     Route::post('/terceros', [ThirdPartyController::class, 'store'])->name('third-parties.store');
     Route::put('/terceros/{thirdParty}', [ThirdPartyController::class, 'update'])->name('third-parties.update');
     Route::patch('/terceros/{thirdParty}/estado', [ThirdPartyController::class, 'toggleActive'])->name('third-parties.toggle-active');

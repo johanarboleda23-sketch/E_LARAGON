@@ -68,7 +68,8 @@ class CashRegisterSession extends Model
             ->whereNotIn('id', CashRegisterMovement::query()
                 ->where(function ($query): void {
                     $query->where('cash_register_session_id', '!=', $this->id)
-                        ->orWhereIn('payment_method', ['bank', 'other']);
+                        ->orWhereIn('payment_method', ['bank', 'other'])
+                        ->orWhere('is_included', false);
                 })
                 ->whereNotNull('accounting_voucher_id')
                 ->select('accounting_voucher_id'))
@@ -81,7 +82,8 @@ class CashRegisterSession extends Model
             ->whereNotIn('id', CashRegisterMovement::query()
                 ->where(function ($query): void {
                     $query->where('cash_register_session_id', '!=', $this->id)
-                        ->orWhereIn('payment_method', ['bank', 'other']);
+                        ->orWhereIn('payment_method', ['bank', 'other'])
+                        ->orWhere('is_included', false);
                 })
                 ->whereNotNull('accounting_voucher_id')
                 ->select('accounting_voucher_id'))

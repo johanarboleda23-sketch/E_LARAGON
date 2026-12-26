@@ -26,6 +26,12 @@
 
     <div class="min-h-[calc(100vh-65px)] bg-gradient-to-br from-pink-50 via-white to-violet-50 px-5 py-10 sm:px-8">
         <div class="mx-auto max-w-6xl">
+            <p class="sr-only">nomina nominas seguridad social pila aportes planilla egreso egresos recibo recibos de caja comprobante comprobantes contable contables</p>
+            <div class="mb-6 max-w-2xl">
+                <label for="dashboard-module-search" class="mb-2 block text-xs font-bold uppercase tracking-wider text-gray-600">Búsqueda rápida</label>
+                <input id="dashboard-module-search" type="search" placeholder="Buscar módulo, acción o tercero..." @auth data-search-url="{{ route('third-parties.search') }}" @endauth class="w-full rounded-lg border-gray-300 bg-white px-4 py-3 text-sm shadow-sm">
+                <div id="dashboard-search-results" class="mt-2 rounded-lg border border-gray-200 bg-white p-2 text-sm text-gray-600"></div>
+            </div>
             <div class="mb-10 max-w-2xl">
                 <p class="mb-2 text-sm font-semibold uppercase tracking-[0.18em] text-violet-600">Centro de operaciones</p>
                 <h1 class="text-4xl font-black tracking-tight text-gray-900 sm:text-5xl">¿Qué necesitas hacer hoy?</h1>
@@ -109,6 +115,20 @@
                     <span>⚡</span> DIAN / XML
                 </a>
             </div>
+
+            <section class="mt-8" aria-label="Documentos comerciales">
+                <h2 class="mb-3 text-xs font-semibold uppercase tracking-widest text-gray-500">Documentos comerciales · Notas comerciales</h2>
+                <div class="flex flex-wrap gap-2">
+                    <a href="{{ route('commercial-documents.quotations') }}" class="rounded-md px-3 py-2 text-xs font-bold text-white" style="background:#0f766e;">Cotizaciones</a>
+                    <a href="{{ route('commercial-documents.sales-orders') }}" class="rounded-md px-3 py-2 text-xs font-bold text-white" style="background:#2563eb;">Órdenes de venta</a>
+                    <a href="{{ route('commercial-documents.remissions') }}" class="rounded-md px-3 py-2 text-xs font-bold text-white" style="background:#0891b2;">Remisiones</a>
+                    <a href="{{ route('commercial-documents.purchase-orders') }}" class="rounded-md px-3 py-2 text-xs font-bold text-white" style="background:#d97706;">Órdenes de compra</a>
+                    <a href="{{ route('commercial-documents.customer-credit-notes') }}" class="rounded-md px-3 py-2 text-xs font-bold text-white" style="background:#059669;">Nota crédito clientes</a>
+                    <a href="{{ route('commercial-documents.customer-debit-notes') }}" class="rounded-md px-3 py-2 text-xs font-bold text-white" style="background:#059669;">Nota débito clientes</a>
+                    <a href="{{ route('commercial-documents.supplier-credit-notes') }}" class="rounded-md px-3 py-2 text-xs font-bold text-white" style="background:#c2410c;">Nota crédito proveedores</a>
+                    <a href="{{ route('commercial-documents.supplier-debit-notes') }}" class="rounded-md px-3 py-2 text-xs font-bold text-white" style="background:#c2410c;">Nota débito proveedores</a>
+                </div>
+            </section>
 
             <div class="mt-8 flex flex-wrap gap-3 text-sm text-gray-500">
                 <span class="rounded-full border border-gray-200 bg-white/80 px-4 py-2">Stock actualizado por compras</span>

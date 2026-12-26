@@ -92,7 +92,20 @@ class CashRegisterController extends Controller
             ]);
         }
         $dailySaleMovements = $openSession
-            ? $openSession->movements->where('movement_type', 'daily_sale')->sortBy('id')->unique('sale_id')->values()
+            ? $openSession->movements
+                ->where('movement_type', 'daily_sale')
+                ->where('is_included', true)
+                ->sortBy('id')
+                ->unique('sale_id')
+                ->values()
+            : collect();
+        $excludedDailySaleMovements = $openSession
+            ? $openSession->movements
+                ->where('movement_type', 'daily_sale')
+                ->where('is_included', false)
+                ->sortBy('id')
+                ->unique('sale_id')
+                ->values()
             : collect();
         $payableProviders = $openSession
             ? Purchase::query()

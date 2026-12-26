@@ -23,10 +23,12 @@ class RolePermissions
         'payroll' => ['contador'],
         'bulk-operations' => ['auxiliar', 'vendedor', 'contador'],
         'bank-reconciliation' => ['contador'],
-        'cash-register' => ['auxiliar', 'contador'],
-        'retention-certificates' => ['auxiliar', 'contador'],
+        'period-closing' => ['contador'],
         'logistics' => ['auxiliar'],
         'numbering-resolutions' => ['contador'],
+        'currency' => ['contador', 'auxiliar'],
+        'cash-register' => ['contador', 'auxiliar', 'vendedor'],
+        'reports' => ['contador'],
     ];
 
     public static function canWrite(?string $role, string $module): bool

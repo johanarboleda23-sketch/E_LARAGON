@@ -21,9 +21,6 @@
                 ['label' => 'Impuestos', 'route' => 'tax-drafts.index', 'active' => 'tax-drafts.*'],
                 ['label' => 'Operaciones masivas', 'route' => 'bulk-operations.index', 'active' => 'bulk-operations.*'],
             ];
-            $quickModules = collect($quickModules)->filter(
-                fn (array $module): bool => Illuminate\Support\Facades\Route::has($module['route'])
-            )->values()->all();
         @endphp
 @endauth
 
@@ -72,10 +69,32 @@
                         Tablero
                     </x-nav-link>
                     @auth
-                        <x-nav-link :href="route('sales.index')" :active="request()->routeIs('sales.*')">Ventas</x-nav-link>
-                        <x-nav-link :href="route('purchases.index')" :active="request()->routeIs('purchases.*')">Compras</x-nav-link>
-                        <x-nav-link :href="route('cash-register.index')" :active="request()->routeIs('cash-register.*')">Arqueo de caja</x-nav-link>
-                        <x-nav-link :href="route('reports.index')" :active="request()->routeIs('reports.*')">Reportes</x-nav-link>
+                        @php
+                            $currentCompanyRole = auth()->user()->companies()->where('companies.id', (int) session('company_id'))->first()?->pivot->role;
+                        @endphp
+                        <div class="flex items-center">
+                            <x-dropdown align="left" width="w-64">
+                                <x-slot name="trigger">
+                                    <button type="button" class="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold text-[#227c70] hover:bg-[#edf7f4] focus:outline-none focus:ring-2 focus:ring-[#227c70]" :aria-expanded="open.toString()" aria-haspopup="true">
+                                        Módulos <span aria-hidden="true">▾</span>
+                                    </button>
+                                </x-slot>
+                                <x-slot name="content">
+                                    <div class="max-h-96 overflow-y-auto" aria-label="Accesos a módulos">
+                                        @foreach ($quickModules as $module)
+                                            <x-dropdown-link :href="route($module['route'])" :aria-current="request()->routeIs($module['active']) ? 'page' : null">
+                                                {{ $module['label'] }}
+                                            </x-dropdown-link>
+                                        @endforeach
+                                    </div>
+                                </x-slot>
+                            </x-dropdown>
+                        </div>
+                        @if(in_array($currentCompanyRole, ['admin', 'owner'], true))
+                            <x-nav-link :href="route('admin.index')" :active="request()->routeIs('admin.*')">
+                                Administración
+                            </x-nav-link>
+                        @endif
                     @endauth
                 </div>
             </div>
@@ -136,6 +155,19 @@
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
+            @auth
+                <p class="px-4 pt-3 text-xs font-bold uppercase text-gray-500">Módulos</p>
+                @foreach ($quickModules as $module)
+                    <x-responsive-nav-link :href="route($module['route'])" :active="request()->routeIs($module['active'])">
+                        {{ $module['label'] }}
+                    </x-responsive-nav-link>
+                @endforeach
+                @if(in_array($currentCompanyRole ?? null, ['admin', 'owner'], true))
+                    <x-responsive-nav-link :href="route('admin.index')" :active="request()->routeIs('admin.*')">
+                        Administración
+                    </x-responsive-nav-link>
+                @endif
+            @endauth
         </div>
 
         <!-- Responsive Settings Options -->

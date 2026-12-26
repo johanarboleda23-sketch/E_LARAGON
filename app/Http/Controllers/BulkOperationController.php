@@ -3,31 +3,37 @@
 namespace App\Http\Controllers;
 
 use App\Mail\CommercialDocumentMail;
+use App\Models\AccountingVoucher;
 use App\Models\CommercialDocument;
 use App\Models\Purchase;
 use App\Models\Sale;
 use App\Models\SupportDocument;
 use App\Models\ThirdParty;
-use App\Services\FactusService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use ZipArchive;
 
 class BulkOperationController extends Controller
 {
-    public function __construct(private readonly FactusService $factusService) {}
-
     private const FAMILIES = [
         'quotations' => ['label' => 'Cotizaciones', 'source' => 'commercial_document', 'document_type' => 'quotation'],
         'sales_orders' => ['label' => 'Órdenes de venta', 'source' => 'commercial_document', 'document_type' => 'sales_order'],
+        'purchase_orders' => ['label' => 'Órdenes de compra', 'source' => 'commercial_document', 'document_type' => 'purchase_order'],
+        'remissions' => ['label' => 'Remisiones', 'source' => 'commercial_document', 'document_type' => 'remission'],
+        'customer_credit_notes' => ['label' => 'Notas crédito clientes', 'source' => 'commercial_document', 'document_type' => 'customer_credit_note'],
+        'supplier_debit_notes' => ['label' => 'Notas débito proveedores', 'source' => 'commercial_document', 'document_type' => 'supplier_debit_note'],
         'sales' => ['label' => 'Facturas de venta', 'source' => 'sale'],
+        'pos' => ['label' => 'Ventas POS', 'source' => 'pos_sale'],
         'purchases' => ['label' => 'Facturas de compra', 'source' => 'purchase'],
         'support_documents' => ['label' => 'Documentos soporte', 'source' => 'support_document'],
+        'expense_vouchers' => ['label' => 'Egresos', 'source' => 'accounting_voucher', 'voucher_type' => 'egreso'],
+        'cash_receipt_vouchers' => ['label' => 'Recibos de caja', 'source' => 'accounting_voucher', 'voucher_type' => 'recibo_caja'],
+        'all_vouchers' => ['label' => 'Todos los comprobantes contables', 'source' => 'accounting_voucher'],
     ];
 
     public function index(Request $request): View
@@ -41,7 +47,6 @@ class BulkOperationController extends Controller
             'families' => self::FAMILIES,
             'family' => $family,
             'documents' => $documents,
-            'supportsDian' => $this->familySupportsDian($family),
         ]);
     }
 
@@ -61,7 +66,7 @@ class BulkOperationController extends Controller
         ]);
     }
 
-    public function download(Request $request): Response
+    public function download(Request $request): BinaryFileResponse
     {
         $data = $request->validate([
             'family' => ['required', 'string', Rule::in(array_keys(self::FAMILIES))],
@@ -116,67 +121,6 @@ class BulkOperationController extends Controller
         );
     }
 
-    public function dian(Request $request): RedirectResponse
-    {
-        $data = $request->validate([
-            'family' => ['required', 'string', Rule::in(array_keys(self::FAMILIES))],
-            'ids' => ['required', 'array', 'min:1'],
-            'ids.*' => ['integer'],
-        ]);
-
-        $companyId = session('company_id');
-        $sent = 0;
-        $skipped = 0;
-        $failures = [];
-
-        foreach ($this->documentsFor($data['family'], $data['ids']) as $document) {
-            if (! $this->canSendToDian($document)) {
-                $skipped++;
-
-                continue;
-            }
-
-            $reason = null;
-            $ok = match (true) {
-                $document instanceof Sale => $this->factusService->sendSaleInvoice($document, $companyId, $reason),
-                $document instanceof SupportDocument => $this->factusService->sendSupportDocumentInvoice($document, $companyId, $reason),
-                $document->document_type === 'customer_debit_note' => $this->factusService->sendCustomerDebitNote($document, $companyId, $reason),
-                default => $this->factusService->sendCustomerCreditNote($document, $companyId, $reason),
-            };
-
-            if ($ok) {
-                $sent++;
-            } else {
-                $failures[] = $this->fileNameFor($document).': '.($reason ?? 'Factus no confirmó el envío.');
-            }
-        }
-
-        $message = "Envío a la DIAN: {$sent} enviados, {$skipped} omitidos (ya enviados, internos o de un tipo que no se factura electrónicamente), ".count($failures).' con error.';
-
-        if ($failures !== []) {
-            return back()->with('success', $message)->with('error', implode(' | ', array_slice($failures, 0, 5)));
-        }
-
-        return back()->with('success', $message);
-    }
-
-    private function familySupportsDian(string $family): bool
-    {
-        return in_array(self::FAMILIES[$family]['source'], ['sale', 'pos_sale', 'support_document'], true)
-            || ($family === 'customer_credit_notes');
-    }
-
-    private function canSendToDian(mixed $document): bool
-    {
-        return match (true) {
-            $document instanceof Sale, $document instanceof SupportDocument => ! $document->skip_dian && $document->factus_status !== 'enviada',
-            $document instanceof CommercialDocument => in_array($document->document_type, ['customer_credit_note', 'customer_debit_note'], true)
-                && in_array($document->status, ['draft', 'accounted'], true)
-                && $document->dian_status !== 'sent',
-            default => false,
-        };
-    }
-
     /**
      * @return Collection<int, mixed>
      */
@@ -198,6 +142,13 @@ class BulkOperationController extends Controller
                 ->latest('id')
                 ->when(! $ids, fn ($query) => $query->limit(50))
                 ->get(),
+            'pos_sale' => Sale::query()
+                ->with('details.item')
+                ->where('invoice_number', 'like', 'POS-%')
+                ->when($ids, fn ($query) => $query->whereIn('id', $ids))
+                ->latest('id')
+                ->when(! $ids, fn ($query) => $query->limit(50))
+                ->get(),
             'purchase' => Purchase::query()
                 ->when($ids, fn ($query) => $query->whereIn('id', $ids))
                 ->latest('id')
@@ -205,6 +156,13 @@ class BulkOperationController extends Controller
                 ->get(),
             'support_document' => SupportDocument::query()
                 ->with('supplier')
+                ->when($ids, fn ($query) => $query->whereIn('id', $ids))
+                ->latest('id')
+                ->when(! $ids, fn ($query) => $query->limit(50))
+                ->get(),
+            'accounting_voucher' => AccountingVoucher::query()
+                ->with('lines.account')
+                ->when($configuration['voucher_type'] ?? null, fn ($query, $voucherType) => $query->where('voucher_type', $voucherType))
                 ->when($ids, fn ($query) => $query->whereIn('id', $ids))
                 ->latest('id')
                 ->when(! $ids, fn ($query) => $query->limit(50))
@@ -219,6 +177,7 @@ class BulkOperationController extends Controller
             $document instanceof Sale => $document->invoice_number,
             $document instanceof Purchase => $document->invoice_number,
             $document instanceof SupportDocument => $document->consecutive,
+            $document instanceof AccountingVoucher => $document->consecutive,
             default => (string) $document->id,
         };
 
@@ -235,6 +194,9 @@ class BulkOperationController extends Controller
                 ->where('name', $document->provider)
                 ->value('email'),
             $document instanceof SupportDocument => $document->supplier?->email,
+            $document instanceof AccountingVoucher => ThirdParty::query()
+                ->where('name', $document->third_party)
+                ->value('email'),
             default => null,
         };
     }
@@ -265,6 +227,14 @@ class BulkOperationController extends Controller
         if ($document instanceof SupportDocument) {
             $body = "Documento soporte {$document->consecutive}\nConcepto: {$document->concept}\nTotal: {$document->total}";
             Mail::raw($body, fn ($message) => $message->to($email)->subject('Documento soporte '.$document->consecutive));
+
+            return;
+        }
+
+        if ($document instanceof AccountingVoucher) {
+            $voucherLabel = AccountingVoucherController::VOUCHER_TYPES[$document->voucher_type] ?? 'Comprobante contable';
+            $body = "{$voucherLabel}: {$document->consecutive}\nTercero: {$document->third_party}\nTotal débito: {$document->total_debit}\nTotal crédito: {$document->total_credit}";
+            Mail::raw($body, fn ($message) => $message->to($email)->subject($voucherLabel.' '.$document->consecutive));
         }
     }
 
@@ -275,6 +245,7 @@ class BulkOperationController extends Controller
             $document instanceof Sale => $this->csvRowsForSale($document),
             $document instanceof Purchase => $this->csvRowsForPurchase($document),
             $document instanceof SupportDocument => $this->csvRowsForSupportDocument($document),
+            $document instanceof AccountingVoucher => $this->csvRowsForAccountingVoucher($document),
             default => [],
         };
 
@@ -331,6 +302,25 @@ class BulkOperationController extends Controller
             ['Subtotal', number_format($document->subtotal, 2, '.', '')],
             ['Total', number_format($document->total, 2, '.', '')],
         ];
+    }
+
+    private function csvRowsForAccountingVoucher(AccountingVoucher $document): array
+    {
+        $voucherLabel = AccountingVoucherController::VOUCHER_TYPES[$document->voucher_type] ?? 'Comprobante contable';
+        $rows = [[$voucherLabel, $document->consecutive], ['Tercero', $document->third_party], ['Cuenta', 'Detalle', 'Débito', 'Crédito']];
+
+        foreach ($document->lines as $line) {
+            $rows[] = [
+                ($line->account->code ?? '').' '.($line->account->name ?? ''),
+                $line->detail,
+                number_format($line->debit, 2, '.', ''),
+                number_format($line->credit, 2, '.', ''),
+            ];
+        }
+
+        $rows[] = ['', 'Totales', number_format($document->total_debit, 2, '.', ''), number_format($document->total_credit, 2, '.', '')];
+
+        return $rows;
     }
 
     private function csvCell(mixed $value): string

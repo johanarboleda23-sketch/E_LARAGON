@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Company;
 use App\Models\EmployeeContract;
 use App\Models\PayrollLine;
 use App\Models\PayrollRun;
@@ -22,7 +23,7 @@ class PayrollController extends Controller
         private readonly FactusService $factusService,
     ) {}
 
-    public function index()
+    public function index(Request $request)
     {
         $employees = ThirdParty::where('is_employee', true)
             ->where('active', true)
@@ -33,13 +34,18 @@ class PayrollController extends Controller
             ->orderBy('name')
             ->get();
         $runs = PayrollRun::with('lines.employee')->latest()->take(12)->get();
+        $selectedRunId = $request->integer('preview') ?: $request->session()->get('preview_payroll_run_id');
+        $selectedRun = $selectedRunId
+            ? PayrollRun::with(['lines.employee', 'accountingVoucher'])->findOrFail($selectedRunId)
+            : null;
         $socialSecurityErrors = PayrollSocialSecurityError::with('employee')
             ->where('resolved', false)
             ->latest()
             ->take(20)
             ->get();
+        $socialSecurityOperator = Company::find(session('company_id'));
 
-        return view('payroll.index', compact('employees', 'runs', 'socialSecurityErrors'));
+        return view('payroll.index', compact('employees', 'runs', 'socialSecurityErrors', 'socialSecurityOperator', 'selectedRun'));
     }
 
     public function calculate(Request $request)
@@ -123,7 +129,7 @@ class PayrollController extends Controller
             ? ' Enviada a la DIAN a través de Factus.'
             : " No se envió a la DIAN ({$factusSent}/{$run->lines->count()} empleados enviados): ".($factusSkipReason ?? 'revisa la configuración de Factus.');
 
-        return back()->with('success', $message);
+        return back()->with('success', $message)->with('preview_payroll_run_id', $run->id);
     }
 
     public function email(Request $request, PayrollLine $line)
@@ -182,6 +188,27 @@ class PayrollController extends Controller
         }
 
         return ! in_array($transport, ['log', null], true);
+    }
+
+    public function show(PayrollRun $run)
+    {
+        $run->load('lines.employee', 'accountingVoucher');
+
+        return view('payroll.show', compact('run'));
+    }
+
+    public function account(PayrollRun $run)
+    {
+        if ($run->accounting_voucher_id) {
+            return back()->with('success', 'Esta nómina ya estaba contabilizada.');
+        }
+
+        $skipReason = null;
+        $voucher = $this->accountingEntryService->postPayroll($run, $skipReason);
+
+        return redirect()->route('payroll.index', ['preview' => $run->id])->with('success', $voucher
+            ? '¡Nómina contabilizada correctamente!'
+            : 'No se pudo contabilizar: '.($skipReason ?? 'configura las cuentas PUC necesarias.'));
     }
 
     public function socialSecurityFile(PayrollRun $run): Response

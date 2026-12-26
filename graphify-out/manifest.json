@@ -1,0 +1,2612 @@
+{
+  ".mcp.json": {
+    "mtime": 1793321962.5404804,
+    "seen": 1796942991.649585,
+    "ast_hash": "e9aa1f8c50e06cc1a7764cb08654183d",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/AccountingVoucherController.php": {
+    "mtime": 1796081835.804901,
+    "seen": 1796942991.649613,
+    "ast_hash": "a1b8021031a54ead29b5c0f7a8c79eb9",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/AdminController.php": {
+    "mtime": 1795408818.4535744,
+    "seen": 1796942991.6496205,
+    "ast_hash": "67c15d15ad6b65f503abc42aea2158ac",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/Auth/AuthenticatedSessionController.php": {
+    "mtime": 1794154050.9991488,
+    "seen": 1796942991.6496263,
+    "ast_hash": "6eac5959cecf7c3923418eabc8c4c21d",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/Auth/ConfirmablePasswordController.php": {
+    "mtime": 1791436033.3781018,
+    "seen": 1796942991.649631,
+    "ast_hash": "bda485943308b8e21e667e5f4a287946",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/Auth/EmailVerificationNotificationController.php": {
+    "mtime": 1791436033.476503,
+    "seen": 1796942991.649636,
+    "ast_hash": "68ced5fefa7a2362391bc17048d150a4",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/Auth/EmailVerificationPromptController.php": {
+    "mtime": 1791436033.4797559,
+    "seen": 1796942991.649642,
+    "ast_hash": "c3fcbf0a3661adc8a24fd44fd6a9107b",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/Auth/NewPasswordController.php": {
+    "mtime": 1791436033.595629,
+    "seen": 1796942991.6496465,
+    "ast_hash": "806e274e94c7a726e967d5ae9bc29a8b",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/Auth/PasswordController.php": {
+    "mtime": 1791436033.597494,
+    "seen": 1796942991.6496515,
+    "ast_hash": "b174129f4c888fcbe29ad3fbe0762fde",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/Auth/PasswordResetLinkController.php": {
+    "mtime": 1791436033.6054409,
+    "seen": 1796942991.6496558,
+    "ast_hash": "4c6934c157d0f2e36457b437e08a44b2",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/Auth/RegisteredUserController.php": {
+    "mtime": 1795408818.6022892,
+    "seen": 1796942991.6496599,
+    "ast_hash": "80cc02e3a8fd4ddc6c0e21f660166380",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/Auth/VerifyEmailController.php": {
+    "mtime": 1791436033.6100805,
+    "seen": 1796942991.6496658,
+    "ast_hash": "f7ba8245c1fa0f3e7d8591364c8f8943",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/BankReconciliationController.php": {
+    "mtime": 1796081835.7849922,
+    "seen": 1796942991.64967,
+    "ast_hash": "2ce47f439b151ab1d049f6f1f629ec67",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/BulkOperationController.php": {
+    "mtime": 1796081835.8016622,
+    "seen": 1796942991.6496744,
+    "ast_hash": "0245e82de1a4cccf15c180424051624b",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/BuscadorDirectoController.php": {
+    "mtime": 1791436033.642933,
+    "seen": 1796942991.6496782,
+    "ast_hash": "6d24266e7b40a5e8204887f37ac2b9bc",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/CashRegisterController.php": {
+    "mtime": 1795060789.0808537,
+    "seen": 1796942991.6496828,
+    "ast_hash": "ff3547322068f5995b5046cf373167ba",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/ChartOfAccountController.php": {
+    "mtime": 1795408818.603282,
+    "seen": 1796942991.6496868,
+    "ast_hash": "5982bb6edf90f70efe856fc7b0ee5825",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/CommercialDocumentController.php": {
+    "mtime": 1795408818.4423082,
+    "seen": 1796942991.6496909,
+    "ast_hash": "18e505c7544ebf8db24b2818e615fbf2",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/CompanyController.php": {
+    "mtime": 1791436033.6626663,
+    "seen": 1796942991.649695,
+    "ast_hash": "f888889181d5ae0f51e5ef492c681694",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/Controller.php": {
+    "mtime": 1791433052.2182372,
+    "seen": 1796942991.6496992,
+    "ast_hash": "25a307335c0719bc9a91b3f7babd186d",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/CostController.php": {
+    "mtime": 1793925292.6233463,
+    "seen": 1796942991.6497035,
+    "ast_hash": "164682e75185d009a9546ef2080f0b5b",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/CurrencyController.php": {
+    "mtime": 1791501293.5364263,
+    "seen": 1796942991.6497076,
+    "ast_hash": "3cec4cb59a392c451ca9ce6ac948e7b3",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/DocumentLookupController.php": {
+    "mtime": 1791524034.0480843,
+    "seen": 1796942991.6497157,
+    "ast_hash": "21ac6aa000cc0a5232e1d5653ce15293",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/FinancialDashboardController.php": {
+    "mtime": 1795060428.1614637,
+    "seen": 1796942991.64972,
+    "ast_hash": "59c4e4619c6f1badced3653ce5d14799",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/FinancialStatementsController.php": {
+    "mtime": 1795155391.399514,
+    "seen": 1796942991.6497242,
+    "ast_hash": "65cc7f298af7616cd1fe0f793a37fa4e",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/ItemController.php": {
+    "mtime": 1794115747.5734441,
+    "seen": 1796942991.6497285,
+    "ast_hash": "b93c9d4e6bc1a8d721a19a983d85cd4f",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/LogisticsController.php": {
+    "mtime": 1796081835.7957017,
+    "seen": 1796942991.6497326,
+    "ast_hash": "e915ff708d71b0cb53d3672134d99b1e",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/NumberingResolutionController.php": {
+    "mtime": 1791436033.7393456,
+    "seen": 1796942991.6497374,
+    "ast_hash": "317572eb56117f989853897e0ca23012",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/OpeningBalanceInvoiceController.php": {
+    "mtime": 1793760572.8537664,
+    "seen": 1796942991.6497414,
+    "ast_hash": "56f0f60b5b656227a9bad0e8ea9ecb77",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/PaymentController.php": {
+    "mtime": 1794528100.5557752,
+    "seen": 1796942991.6497455,
+    "ast_hash": "c404fdb3cde7db90daea09db9f782950",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/PayrollController.php": {
+    "mtime": 1795408818.6052685,
+    "seen": 1796942991.6497495,
+    "ast_hash": "6a9d45140513d6fc409b7bedaa190206",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/PeriodClosingController.php": {
+    "mtime": 1793925294.0005207,
+    "seen": 1796942991.6497533,
+    "ast_hash": "45b43ffee4cd6c7f867cce072408bfb5",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/PosController.php": {
+    "mtime": 1794018914.579011,
+    "seen": 1796942991.6497574,
+    "ast_hash": "bd3a5c497b6d5501b5b95d9aa8a32b09",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/ProfileController.php": {
+    "mtime": 1791436033.8189163,
+    "seen": 1796942991.6497612,
+    "ast_hash": "2951d93e0803ea1aba041d8d7ed264c8",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/PurchaseController.php": {
+    "mtime": 1795408818.6052685,
+    "seen": 1796942991.649765,
+    "ast_hash": "fb03d899aadafd519d9aaf5e1466023d",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/RegulationController.php": {
+    "mtime": 1791436033.8385582,
+    "seen": 1796942991.6497693,
+    "ast_hash": "23b60703e7787de3d968a409e6aaea93",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/ReportController.php": {
+    "mtime": 1795408818.7360687,
+    "seen": 1796942991.6497738,
+    "ast_hash": "807255fac26b5e29f5002ac8f32c8b71",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/SaleController.php": {
+    "mtime": 1795408818.6042757,
+    "seen": 1796942991.649778,
+    "ast_hash": "1b4b36c82a575d0945f382621943370e",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/SupportDocumentController.php": {
+    "mtime": 1794628169.831053,
+    "seen": 1796942991.649782,
+    "ast_hash": "a5380e9db1a0c19afea3e4f1ed9ce9bc",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/TaxDraftController.php": {
+    "mtime": 1791610942.6510704,
+    "seen": 1796942991.6497855,
+    "ast_hash": "61bb3eeb641edb3fa9d00926991fa3e8",
+    "semantic_hash": ""
+  },
+  "app/Http/Controllers/ThirdPartyController.php": {
+    "mtime": 1794459855.0522256,
+    "seen": 1796942991.6497898,
+    "ast_hash": "561657cbd056fc80e15f3d39dfd3b0bb",
+    "semantic_hash": ""
+  },
+  "app/Http/Middleware/EnsureCompanyContext.php": {
+    "mtime": 1791436034.0939703,
+    "seen": 1796942991.6497939,
+    "ast_hash": "7b360d84651925d71c02cc63feeb7da3",
+    "semantic_hash": ""
+  },
+  "app/Http/Middleware/EnsureModuleWriteAccess.php": {
+    "mtime": 1791436034.0979426,
+    "seen": 1796942991.6497982,
+    "ast_hash": "1f084e04bb63e7c15d94ea08fb64fdad",
+    "semantic_hash": ""
+  },
+  "app/Http/Requests/Auth/LoginRequest.php": {
+    "mtime": 1791436034.1078773,
+    "seen": 1796942991.6498055,
+    "ast_hash": "21107567fe3fc4fa4f0adf159dc2269f",
+    "semantic_hash": ""
+  },
+  "app/Http/Requests/ProfileUpdateRequest.php": {
+    "mtime": 1791436034.1643984,
+    "seen": 1796942991.6498096,
+    "ast_hash": "80a73e67db650b32485bc84687e5b634",
+    "semantic_hash": ""
+  },
+  "app/Mail/CommercialDocumentMail.php": {
+    "mtime": 1791436034.1698947,
+    "seen": 1796942991.6498137,
+    "ast_hash": "ec191dfe811f985e9bab20f6fbc153ab",
+    "semantic_hash": ""
+  },
+  "app/Models/AccountPayable.php": {
+    "mtime": 1791436034.1728742,
+    "seen": 1796942991.6498182,
+    "ast_hash": "51d1f0ac8702588b2528a03b290294e5",
+    "semantic_hash": ""
+  },
+  "app/Models/AccountingPeriod.php": {
+    "mtime": 1793923413.373466,
+    "seen": 1796942991.6498225,
+    "ast_hash": "5dd18f6329a4cd1faa123241fbbdaf85",
+    "semantic_hash": ""
+  },
+  "app/Models/AccountingPeriodEvent.php": {
+    "mtime": 1793923413.4671943,
+    "seen": 1796942991.6498265,
+    "ast_hash": "d7bfe3946ae3507c4619d1e8c09eca4c",
+    "semantic_hash": ""
+  },
+  "app/Models/AccountingVoucher.php": {
+    "mtime": 1791436034.1738675,
+    "seen": 1796942991.6498306,
+    "ast_hash": "24e7d13f72e91f50a2cb5352e44d0d9a",
+    "semantic_hash": ""
+  },
+  "app/Models/AccountingVoucherLine.php": {
+    "mtime": 1791436034.3492928,
+    "seen": 1796942991.6498346,
+    "ast_hash": "13e37ab78c7778814b433d61004884c4",
+    "semantic_hash": ""
+  },
+  "app/Models/BankJournal.php": {
+    "mtime": 1794455357.1340468,
+    "seen": 1796942991.6498392,
+    "ast_hash": "8259c964e12f9d04df6b710772a34fa7",
+    "semantic_hash": ""
+  },
+  "app/Models/BankOpeningBalance.php": {
+    "mtime": 1793923413.5825148,
+    "seen": 1796942991.6498437,
+    "ast_hash": "60593ac5b268bc56a0783892f144efb2",
+    "semantic_hash": ""
+  },
+  "app/Models/BankStatement.php": {
+    "mtime": 1796081835.7877538,
+    "seen": 1796942991.6498475,
+    "ast_hash": "026df1c1d5da25522ebe4935fe3023e3",
+    "semantic_hash": ""
+  },
+  "app/Models/CashRegisterExpense.php": {
+    "mtime": 1793316760.7233694,
+    "seen": 1796942991.6498516,
+    "ast_hash": "3af13b7ed3fad388bbc91a401d7b2fee",
+    "semantic_hash": ""
+  },
+  "app/Models/CashRegisterMovement.php": {
+    "mtime": 1792128183.2029068,
+    "seen": 1796942991.6498554,
+    "ast_hash": "88499b9bf6767f6c0a3c39217f3f4753",
+    "semantic_hash": ""
+  },
+  "app/Models/CashRegisterSession.php": {
+    "mtime": 1794019120.1220484,
+    "seen": 1796942991.6498597,
+    "ast_hash": "cae34fad657f8610989313c80f75ac7e",
+    "semantic_hash": ""
+  },
+  "app/Models/ChartOfAccount.php": {
+    "mtime": 1791436034.3792188,
+    "seen": 1796942991.649864,
+    "ast_hash": "571e853321f2088b350b65e722ed4021",
+    "semantic_hash": ""
+  },
+  "app/Models/CommercialDocument.php": {
+    "mtime": 1795408818.450594,
+    "seen": 1796942991.6498678,
+    "ast_hash": "6930f53d79efa6bfff757cff87852f0c",
+    "semantic_hash": ""
+  },
+  "app/Models/CommercialDocumentLine.php": {
+    "mtime": 1795408818.4433024,
+    "seen": 1796942991.649872,
+    "ast_hash": "552617dae354e0cf214042c53749e7cc",
+    "semantic_hash": ""
+  },
+  "app/Models/Company.php": {
+    "mtime": 1795408818.734079,
+    "seen": 1796942991.6499648,
+    "ast_hash": "d7387f905e2a7d3e26e2cc6901a4538b",
+    "semantic_hash": ""
+  },
+  "app/Models/Concerns/BelongsToCompany.php": {
+    "mtime": 1791436034.4342062,
+    "seen": 1796942991.6499746,
+    "ast_hash": "54a18f991b643f92e8ab1a2f8195432b",
+    "semantic_hash": ""
+  },
+  "app/Models/Concerns/HasPayments.php": {
+    "mtime": 1794776048.481128,
+    "seen": 1796942991.6499798,
+    "ast_hash": "aedc838c50b2b60c88eab6e20a8df5ac",
+    "semantic_hash": ""
+  },
+  "app/Models/CurrencyRate.php": {
+    "mtime": 1791500845.30078,
+    "seen": 1796942991.649985,
+    "ast_hash": "7ddb1a7ac1f66f131a6cae9241e010f9",
+    "semantic_hash": ""
+  },
+  "app/Models/DeliveryRoute.php": {
+    "mtime": 1791436034.4401674,
+    "seen": 1796942991.6499891,
+    "ast_hash": "8b7314c292d6bdc260a7a703e7c1a23b",
+    "semantic_hash": ""
+  },
+  "app/Models/DeliveryStop.php": {
+    "mtime": 1796081835.7976885,
+    "seen": 1796942991.6499932,
+    "ast_hash": "7fb115c31007ece6b9eb945f8034a717",
+    "semantic_hash": ""
+  },
+  "app/Models/DeliveryStopReturn.php": {
+    "mtime": 1792128183.2653859,
+    "seen": 1796942991.6499972,
+    "ast_hash": "ed909299cbcf9cddb9073064175838ca",
+    "semantic_hash": ""
+  },
+  "app/Models/DocumentType.php": {
+    "mtime": 1791436034.4431477,
+    "seen": 1796942991.6500015,
+    "ast_hash": "eb4217040c8a20239664fe3fbf18a579",
+    "semantic_hash": ""
+  },
+  "app/Models/EmployeeContract.php": {
+    "mtime": 1791436034.445133,
+    "seen": 1796942991.6500053,
+    "ast_hash": "ca466f2c110eaf4eee4373389dcbfa55",
+    "semantic_hash": ""
+  },
+  "app/Models/FactusCredential.php": {
+    "mtime": 1791436034.448112,
+    "seen": 1796942991.6500096,
+    "ast_hash": "95d48dd6d72606f57a8e208f38415363",
+    "semantic_hash": ""
+  },
+  "app/Models/InventoryMovement.php": {
+    "mtime": 1791436034.450101,
+    "seen": 1796942991.6500134,
+    "ast_hash": "99ede9d426f690bf5d10b52c78ab34b4",
+    "semantic_hash": ""
+  },
+  "app/Models/Item.php": {
+    "mtime": 1793846263.5855517,
+    "seen": 1796942991.6500175,
+    "ast_hash": "afbeb3e08508fafeb7a5c26fb5d67398",
+    "semantic_hash": ""
+  },
+  "app/Models/ItemUnitConversion.php": {
+    "mtime": 1793425041.8930738,
+    "seen": 1796942991.6500213,
+    "ast_hash": "4fc9517cd622ac289fba070ff750e86c",
+    "semantic_hash": ""
+  },
+  "app/Models/NumberingResolution.php": {
+    "mtime": 1791436034.4570522,
+    "seen": 1796942991.6500254,
+    "ast_hash": "fdf96ce7af7e93175213521b42f50ad4",
+    "semantic_hash": ""
+  },
+  "app/Models/OpeningBalanceInvoice.php": {
+    "mtime": 1793752919.7599225,
+    "seen": 1796942991.650029,
+    "ast_hash": "14abe7c21aee0b16dbb9b12873b9e559",
+    "semantic_hash": ""
+  },
+  "app/Models/Payment.php": {
+    "mtime": 1794886545.9400754,
+    "seen": 1796942991.6500332,
+    "ast_hash": "a779bbdd2521563467e94abc3a8c5d09",
+    "semantic_hash": ""
+  },
+  "app/Models/PaymentMethod.php": {
+    "mtime": 1796081835.4595253,
+    "seen": 1796942991.650037,
+    "ast_hash": "a06924055f8a91cf58a11ad04e3c19d5",
+    "semantic_hash": ""
+  },
+  "app/Models/PayrollLine.php": {
+    "mtime": 1791436034.461027,
+    "seen": 1796942991.6500413,
+    "ast_hash": "79d1f4eea553eec8e93ca0d51afe8ad5",
+    "semantic_hash": ""
+  },
+  "app/Models/PayrollRun.php": {
+    "mtime": 1791436034.462019,
+    "seen": 1796942991.650045,
+    "ast_hash": "0a47c1c918114ec23ec5a1d4026b56cd",
+    "semantic_hash": ""
+  },
+  "app/Models/PayrollSocialSecurityError.php": {
+    "mtime": 1791436034.4649992,
+    "seen": 1796942991.6500494,
+    "ast_hash": "acd19f64074a4724864e30f91dc38f6d",
+    "semantic_hash": ""
+  },
+  "app/Models/Purchase.php": {
+    "mtime": 1796084404.240072,
+    "seen": 1796942991.650054,
+    "ast_hash": "7be7c7c37999f874c7df37e7286b2ee4",
+    "semantic_hash": ""
+  },
+  "app/Models/PurchaseAdjustment.php": {
+    "mtime": 1791436034.9347882,
+    "seen": 1796942991.6500576,
+    "ast_hash": "f05b79b817dcd9452c088541eaf05cda",
+    "semantic_hash": ""
+  },
+  "app/Models/PurchaseDetail.php": {
+    "mtime": 1796081835.4595253,
+    "seen": 1796942991.6500614,
+    "ast_hash": "7e4f2b5ea0a5bbafb99dc72ebaaa5144",
+    "semantic_hash": ""
+  },
+  "app/Models/Sale.php": {
+    "mtime": 1795060426.30074,
+    "seen": 1796942991.6500654,
+    "ast_hash": "876b4a08014c7cf506910cf66777d9b2",
+    "semantic_hash": ""
+  },
+  "app/Models/SaleDetail.php": {
+    "mtime": 1793425041.909829,
+    "seen": 1796942991.6500692,
+    "ast_hash": "19a089897859d1cfce4425dba6142d02",
+    "semantic_hash": ""
+  },
+  "app/Models/SupportDocument.php": {
+    "mtime": 1791605274.290661,
+    "seen": 1796942991.650073,
+    "ast_hash": "9d62c52e143917171137d12cbc1c037b",
+    "semantic_hash": ""
+  },
+  "app/Models/ThirdParty.php": {
+    "mtime": 1794459853.4453497,
+    "seen": 1796942991.6500816,
+    "ast_hash": "f3b311115fd1d85a4885d10bd48b5b1f",
+    "semantic_hash": ""
+  },
+  "app/Models/User.php": {
+    "mtime": 1791436035.1552315,
+    "seen": 1796942991.6500857,
+    "ast_hash": "59099ddda65052be0f35dbbd411ff1da",
+    "semantic_hash": ""
+  },
+  "app/Providers/AppServiceProvider.php": {
+    "mtime": 1791433052.2241957,
+    "seen": 1796942991.6500895,
+    "ast_hash": "c0094f35cad6bba7636002a62186dae4",
+    "semantic_hash": ""
+  },
+  "app/Services/AccountingEntryService.php": {
+    "mtime": 1795408818.4535744,
+    "seen": 1796942991.6500933,
+    "ast_hash": "8fd1c3c2c8925da3fbd9c8738eb69fbc",
+    "semantic_hash": ""
+  },
+  "app/Services/AccountingPeriodService.php": {
+    "mtime": 1793925297.8625212,
+    "seen": 1796942991.650097,
+    "ast_hash": "bb1013b895edd774795cdd448516b57f",
+    "semantic_hash": ""
+  },
+  "app/Services/BankReconciliationService.php": {
+    "mtime": 1794886242.275102,
+    "seen": 1796942991.6501007,
+    "ast_hash": "463340aa0a85b082a8ed93f684650c90",
+    "semantic_hash": ""
+  },
+  "app/Services/DianInvoiceXmlReader.php": {
+    "mtime": 1793759141.1117663,
+    "seen": 1796942991.6501048,
+    "ast_hash": "c64191f542b11b23fda4d39c69f5413e",
+    "semantic_hash": ""
+  },
+  "app/Services/FactusService.php": {
+    "mtime": 1795063579.0787175,
+    "seen": 1796942991.6501086,
+    "ast_hash": "c498624f4fd1c67573cdf6ad73af004b",
+    "semantic_hash": ""
+  },
+  "app/Services/FinancialStatementsReportService.php": {
+    "mtime": 1795155654.8411741,
+    "seen": 1796942991.650113,
+    "ast_hash": "eb86531b4ed81f6bcdab8338d30401be",
+    "semantic_hash": ""
+  },
+  "app/Services/InventoryUnitService.php": {
+    "mtime": 1793425041.9253042,
+    "seen": 1796942991.6501167,
+    "ast_hash": "3bd230c673ceb95c72219698156819b5",
+    "semantic_hash": ""
+  },
+  "app/Services/MapboxService.php": {
+    "mtime": 1796081835.8158288,
+    "seen": 1796942991.6501245,
+    "ast_hash": "bd6c258b2a1029e6b048b17de6fc428c",
+    "semantic_hash": ""
+  },
+  "app/Services/OpeningBalanceImportService.php": {
+    "mtime": 1793756402.7892647,
+    "seen": 1796942991.6501293,
+    "ast_hash": "0d3e702102fb580fcb4e23dcc783ef88",
+    "semantic_hash": ""
+  },
+  "app/Services/PaymentMethodService.php": {
+    "mtime": 1794018906.7093515,
+    "seen": 1796942991.6501331,
+    "ast_hash": "f062d6d645e637c2bd05dc18b422a84c",
+    "semantic_hash": ""
+  },
+  "app/Services/PaymentPostingService.php": {
+    "mtime": 1794886218.4148293,
+    "seen": 1796942991.6501374,
+    "ast_hash": "5c1d562a6f95a0fa3f32af3052bb1abb",
+    "semantic_hash": ""
+  },
+  "app/Services/RutPdfExtractionService.php": {
+    "mtime": 1794459855.3167548,
+    "seen": 1796942991.6501415,
+    "ast_hash": "ac238152b6be45053830eaad3e18b2c5",
+    "semantic_hash": ""
+  },
+  "app/Services/SalesRetentionCalculator.php": {
+    "mtime": 1793852711.8873138,
+    "seen": 1796942991.6501453,
+    "ast_hash": "98c8a41046953ca9f49b8df62c450374",
+    "semantic_hash": ""
+  },
+  "app/Support/ColombianNit.php": {
+    "mtime": 1794170595.2809489,
+    "seen": 1796942991.6501489,
+    "ast_hash": "5331797910a4665442eeeaddc39913b6",
+    "semantic_hash": ""
+  },
+  "app/Support/ColombianPayrollRates.php": {
+    "mtime": 1791436035.196864,
+    "seen": 1796942991.6501524,
+    "ast_hash": "7cff4713b03c8b264334ed0d8d5e3172",
+    "semantic_hash": ""
+  },
+  "app/Support/ColombianRegulationCatalog.php": {
+    "mtime": 1791436035.199844,
+    "seen": 1796942991.6501565,
+    "ast_hash": "af95d94c793bd66289f928bc889e7236",
+    "semantic_hash": ""
+  },
+  "app/Support/DefaultChartOfAccounts.php": {
+    "mtime": 1791436035.2028234,
+    "seen": 1796942991.65016,
+    "ast_hash": "168e7ccdb025dbcd715313101599c174",
+    "semantic_hash": ""
+  },
+  "app/Support/RolePermissions.php": {
+    "mtime": 1795408818.6052685,
+    "seen": 1796942991.650164,
+    "ast_hash": "658a0bae5020c6201b194d3531994e92",
+    "semantic_hash": ""
+  },
+  "app/Support/SpreadsheetReader.php": {
+    "mtime": 1794523880.8234937,
+    "seen": 1796942991.6501675,
+    "ast_hash": "45b50f20d55ecf9118bf42fdf2a69f3e",
+    "semantic_hash": ""
+  },
+  "app/View/Components/AppLayout.php": {
+    "mtime": 1791436035.208784,
+    "seen": 1796942991.6501713,
+    "ast_hash": "b9778de9551cc2b9f166fe7e6629b9a5",
+    "semantic_hash": ""
+  },
+  "app/View/Components/GuestLayout.php": {
+    "mtime": 1791436035.210771,
+    "seen": 1796942991.6501753,
+    "ast_hash": "aefcd0a8c6a6a8b4d88313ff2998fbb5",
+    "semantic_hash": ""
+  },
+  "artisan": {
+    "mtime": 1791433052.2251904,
+    "seen": 1796942991.6501794,
+    "ast_hash": "e66bb13691f6184c762c196427d8e685",
+    "semantic_hash": ""
+  },
+  "boost.json": {
+    "mtime": 1793323646.6190784,
+    "seen": 1796942991.6501832,
+    "ast_hash": "aa5490957a27d62dfbd15c12fa5ecfc8",
+    "semantic_hash": ""
+  },
+  "bootstrap/app.php": {
+    "mtime": 1791436035.2259824,
+    "seen": 1796942991.6502464,
+    "ast_hash": "edce785438873d21ebe7bd7e094eac3e",
+    "semantic_hash": ""
+  },
+  "bootstrap/providers.php": {
+    "mtime": 1791433052.2357967,
+    "seen": 1796942991.6502554,
+    "ast_hash": "888c810b5a4720916f07aa05dd2c2dd3",
+    "semantic_hash": ""
+  },
+  "composer.json": {
+    "mtime": 1795408818.6022892,
+    "seen": 1796942991.6502612,
+    "ast_hash": "5655f42bb8ac0cbc4d77c95bbcbf77cd",
+    "semantic_hash": ""
+  },
+  "config/app.php": {
+    "mtime": 1791433052.2457273,
+    "seen": 1796942991.6502664,
+    "ast_hash": "8befef279da74e4a8e393cb3d59fd354",
+    "semantic_hash": ""
+  },
+  "config/auth.php": {
+    "mtime": 1791433052.25681,
+    "seen": 1796942991.6502707,
+    "ast_hash": "26354511ab860b301f2a3554bc388b91",
+    "semantic_hash": ""
+  },
+  "config/cache.php": {
+    "mtime": 1791433052.2637613,
+    "seen": 1796942991.6502748,
+    "ast_hash": "399c7a3b4bca7e3cb9b622828682ab56",
+    "semantic_hash": ""
+  },
+  "config/colombia_withholdings.php": {
+    "mtime": 1795408818.6022892,
+    "seen": 1796942991.6502783,
+    "ast_hash": "c72d1f73639798b62081f0fabc23f7e8",
+    "semantic_hash": ""
+  },
+  "config/database.php": {
+    "mtime": 1791433052.271899,
+    "seen": 1796942991.6502829,
+    "ast_hash": "594a01554ab7583541a8fb05a69f935f",
+    "semantic_hash": ""
+  },
+  "config/factus.php": {
+    "mtime": 1791436035.2518096,
+    "seen": 1796942991.6502874,
+    "ast_hash": "38d1ea823b314cc32f499fbc38a8a50d",
+    "semantic_hash": ""
+  },
+  "config/filesystems.php": {
+    "mtime": 1791436035.3538065,
+    "seen": 1796942991.6502912,
+    "ast_hash": "50371809696eb9222f3a39e51c3776b6",
+    "semantic_hash": ""
+  },
+  "config/logging.php": {
+    "mtime": 1791433052.271899,
+    "seen": 1796942991.6502948,
+    "ast_hash": "57cabdaa04bc44810fedbea9ce77b052",
+    "semantic_hash": ""
+  },
+  "config/mail.php": {
+    "mtime": 1791433052.2875211,
+    "seen": 1796942991.6502986,
+    "ast_hash": "18601a927b48d38337ba2077426a7d60",
+    "semantic_hash": ""
+  },
+  "config/queue.php": {
+    "mtime": 1791433052.2997208,
+    "seen": 1796942991.6503022,
+    "ast_hash": "f98ce92e7bf51db1fabaf8a30e12fc5a",
+    "semantic_hash": ""
+  },
+  "config/services.php": {
+    "mtime": 1791436035.3617525,
+    "seen": 1796942991.6503057,
+    "ast_hash": "d13f9f7664b4a40d3e457396929bdedc",
+    "semantic_hash": ""
+  },
+  "config/session.php": {
+    "mtime": 1791433052.2997208,
+    "seen": 1796942991.6503093,
+    "ast_hash": "5ea7169252ec3cc7fad471f5cd0d7678",
+    "semantic_hash": ""
+  },
+  "database/factories/BankStatementFactory.php": {
+    "mtime": 1791436035.367713,
+    "seen": 1796942991.6503136,
+    "ast_hash": "a7ffbeac673fd7a23e7d6344d03e1f37",
+    "semantic_hash": ""
+  },
+  "database/factories/CommercialDocumentFactory.php": {
+    "mtime": 1791436035.373672,
+    "seen": 1796942991.650318,
+    "ast_hash": "63b2385945af5a271a0daca33823231d",
+    "semantic_hash": ""
+  },
+  "database/factories/CompanyFactory.php": {
+    "mtime": 1791436035.3970697,
+    "seen": 1796942991.6503217,
+    "ast_hash": "08173b7c11dd1a84387b25d499202f31",
+    "semantic_hash": ""
+  },
+  "database/factories/ItemFactory.php": {
+    "mtime": 1793425042.0219073,
+    "seen": 1796942991.650325,
+    "ast_hash": "e503b0125f210934c87adc4df037ddb5",
+    "semantic_hash": ""
+  },
+  "database/factories/ItemUnitConversionFactory.php": {
+    "mtime": 1793425042.027867,
+    "seen": 1796942991.6503289,
+    "ast_hash": "bb50456a61fd4238d1553c22d57c45c2",
+    "semantic_hash": ""
+  },
+  "database/factories/NumberingResolutionFactory.php": {
+    "mtime": 1791436035.4020405,
+    "seen": 1796942991.650333,
+    "ast_hash": "77f443c05a250e4321a7479a8b86d09b",
+    "semantic_hash": ""
+  },
+  "database/factories/UserFactory.php": {
+    "mtime": 1791433052.2997208,
+    "seen": 1796942991.6503365,
+    "ast_hash": "1c9f381f9c2bc3027971a3bfdbe99164",
+    "semantic_hash": ""
+  },
+  "database/migrations/0001_01_01_000000_create_users_table.php": {
+    "mtime": 1791433052.2997208,
+    "seen": 1796942991.6503403,
+    "ast_hash": "138280095e9d19f2ba6fb830415602e2",
+    "semantic_hash": ""
+  },
+  "database/migrations/0001_01_01_000001_create_cache_table.php": {
+    "mtime": 1791433052.2997208,
+    "seen": 1796942991.650344,
+    "ast_hash": "6952fb360e8d8b84e6f47573e4459d48",
+    "semantic_hash": ""
+  },
+  "database/migrations/0001_01_01_000002_create_jobs_table.php": {
+    "mtime": 1791436035.4080029,
+    "seen": 1796942991.6503475,
+    "ast_hash": "17b2a7ece77e18e46e30af0dc6a72a02",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_09_20_232156_create_items_table.php": {
+    "mtime": 1791436035.4109824,
+    "seen": 1796942991.6503513,
+    "ast_hash": "2d19aaa52f3ce8195e3293710f7a4f51",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_09_22_010729_create_purchases_table.php": {
+    "mtime": 1791436035.413962,
+    "seen": 1796942991.650355,
+    "ast_hash": "5ac9f53fd32841c6ddbfb7151b9bb4fc",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_09_22_010730_create_purchase_details_table.php": {
+    "mtime": 1791436035.4189284,
+    "seen": 1796942991.6503584,
+    "ast_hash": "d2d081e535cbd94c61f466c7b2b9a3ae",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_09_22_011849_create_t.php": {
+    "mtime": 1791436035.4248888,
+    "seen": 1796942991.650362,
+    "ast_hash": "f9a6b0797fd763f98f03e689a15c67ff",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_09_23_232456_create_document_types_table.php": {
+    "mtime": 1791436035.4268754,
+    "seen": 1796942991.6503663,
+    "ast_hash": "731a3280325fb3c5c61d6868f17033b4",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_09_23_232457_create_payment_methods_table.php": {
+    "mtime": 1791436035.4298544,
+    "seen": 1796942991.6503696,
+    "ast_hash": "805152004ac9a2c08a76a04f5f719f09",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_09_23_232458_create_account_payables_table.php": {
+    "mtime": 1791436035.4626346,
+    "seen": 1796942991.6503735,
+    "ast_hash": "0de6b551586b8430c5b7bd0fe43eece5",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_09_23_232459_create_purchase_adjustments_table.php": {
+    "mtime": 1791436035.4715753,
+    "seen": 1796942991.6503775,
+    "ast_hash": "ccbc75281ff07f98792c9fe7e1b06054",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_09_24_000001_create_inventory_movements_table.php": {
+    "mtime": 1791436035.4735615,
+    "seen": 1796942991.6503813,
+    "ast_hash": "3ffe8c70c189b2f0b16dc3886d1a463e",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_09_24_000002_add_audit_fields_to_purchases_table.php": {
+    "mtime": 1791436035.5347817,
+    "seen": 1796942991.6503859,
+    "ast_hash": "0fa3721369de3287bf408dad5774b745",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_09_25_000003_create_accounting_vouchers_tables.php": {
+    "mtime": 1791436036.4118578,
+    "seen": 1796942991.6503897,
+    "ast_hash": "3ceabd6e6f5e1fa092fb5ed22cbb656b",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_09_25_000004_expand_puc_and_voucher_audit.php": {
+    "mtime": 1791436036.4128506,
+    "seen": 1796942991.6503935,
+    "ast_hash": "b9fe4f260d566f333b05d0e4cc646122",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_09_25_000005_create_sales_tables.php": {
+    "mtime": 1791436036.4148383,
+    "seen": 1796942991.6503975,
+    "ast_hash": "5ee960bcff1553298dca50c43c1d5340",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_09_25_000006_add_withholding_to_sales_table.php": {
+    "mtime": 1791436036.4158306,
+    "seen": 1796942991.6504016,
+    "ast_hash": "78c79aa30f1bc66e271b8ac9464dfc72",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_09_25_000007_create_multitenancy_tables.php": {
+    "mtime": 1791436036.5196662,
+    "seen": 1796942991.6504052,
+    "ast_hash": "9dc88e2cbed0ef60f00c817d1b4d80f8",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_09_25_000008_create_third_parties_and_payroll_tables.php": {
+    "mtime": 1791436036.5256255,
+    "seen": 1796942991.6504087,
+    "ast_hash": "3242f1e3e8109be82c7ea5c34e7b875f",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_09_25_000009_create_employee_contracts_table.php": {
+    "mtime": 1791436036.5286057,
+    "seen": 1796942991.6504123,
+    "ast_hash": "734d05b02e2a6628055d2372a833e4d0",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_09_25_000010_create_support_documents_table.php": {
+    "mtime": 1791436036.530593,
+    "seen": 1796942991.6504157,
+    "ast_hash": "55b1aa67c081af538445b5c4cca04c46",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_09_26_182119_create_commercial_documents_table.php": {
+    "mtime": 1791436036.5345664,
+    "seen": 1796942991.6504195,
+    "ast_hash": "a461785fdfd8d2050ded1c80d9f0fb91",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_09_26_185214_add_reference_invoices_to_commercial_documents_table.php": {
+    "mtime": 1791436036.5365522,
+    "seen": 1796942991.6504233,
+    "ast_hash": "5ad4caa3079ef68d9b781c240c402885",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_09_26_193002_add_accounting_voucher_to_commercial_documents.php": {
+    "mtime": 1791436036.5822444,
+    "seen": 1796942991.6504266,
+    "ast_hash": "c04d786b7334ff5f259b887705177c09",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_09_28_005534_create_delivery_routes_table.php": {
+    "mtime": 1791436036.583238,
+    "seen": 1796942991.6504304,
+    "ast_hash": "fd4ebf5da951fdb55280abcf56e75597",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_09_28_005538_create_delivery_stops_table.php": {
+    "mtime": 1791436036.8162608,
+    "seen": 1796942991.650434,
+    "ast_hash": "a08cd9307b26efccc2d5415913b6fba2",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_09_28_042828_add_coordinates_to_delivery_stops_table.php": {
+    "mtime": 1791436036.8202343,
+    "seen": 1796942991.6504376,
+    "ast_hash": "7ad98e2c2f5de27ff87625aa12693df0",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_09_29_034723_create_bank_statements_table.php": {
+    "mtime": 1791436036.8862581,
+    "seen": 1796942991.6504412,
+    "ast_hash": "1a135d8aa03f0b2f313fd9764b0d8ee8",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_01_023241_add_purchase_line_classification_to_purchase_details_table.php": {
+    "mtime": 1791436036.8912268,
+    "seen": 1796942991.6504452,
+    "ast_hash": "397ba1322e0735a2dff6d0a64e12aec4",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_01_024104_expand_bank_statements_for_reconciliation.php": {
+    "mtime": 1791436036.8942049,
+    "seen": 1796942991.6504488,
+    "ast_hash": "8124ce6f19115bd19e093c9f79f311b2",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_01_225957_create_payroll_social_security_errors_table.php": {
+    "mtime": 1791436036.896192,
+    "seen": 1796942991.6504521,
+    "ast_hash": "21eef28bc0f4d44b7b050006e4dbefe1",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_02_010952_add_puc_account_to_payment_methods_table.php": {
+    "mtime": 1791436036.898179,
+    "seen": 1796942991.6504555,
+    "ast_hash": "9be2f7006095b55e6269e64cb59eaad5",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_02_012325_add_payment_method_to_purchases_table.php": {
+    "mtime": 1791436036.9001648,
+    "seen": 1796942991.6504593,
+    "ast_hash": "ffe08948ff684808e3e49a90d2498e98",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_02_014242_add_accounting_voucher_to_purchases_table.php": {
+    "mtime": 1791436036.903145,
+    "seen": 1796942991.6504626,
+    "ast_hash": "9f79c01781e44249fa0a90b4fb10c888",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_02_035807_create_numbering_resolutions_table.php": {
+    "mtime": 1791436036.9942458,
+    "seen": 1796942991.650467,
+    "ast_hash": "f04b7a7990b64d49c0b034c53b57948e",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_02_134805_fix_chart_of_accounts_unique_index_per_company.php": {
+    "mtime": 1791436036.9982193,
+    "seen": 1796942991.650471,
+    "ast_hash": "fca02a7aef6a9a80ce5c14943d53745b",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_02_233235_add_social_security_affiliations_to_employee_contracts_table.php": {
+    "mtime": 1791436037.0041788,
+    "seen": 1796942991.6504908,
+    "ast_hash": "b16af946fcb99969125cf454fa4e7247",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_02_233236_add_arl_and_parafiscal_breakdown_to_payroll_lines_table.php": {
+    "mtime": 1791436037.006166,
+    "seen": 1796942991.650523,
+    "ast_hash": "0a287938fbaf85a571fd826b41604616",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_02_233237_add_company_id_to_payroll_runs_and_payroll_lines_tables.php": {
+    "mtime": 1791436037.0170932,
+    "seen": 1796942991.6505294,
+    "ast_hash": "1eb3af3d61d843ca3324bb20059127d1",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_02_240000_add_provider_nit_to_purchases_table.php": {
+    "mtime": 1791436037.019078,
+    "seen": 1796942991.650534,
+    "ast_hash": "8ccd79818d7701e74b5cb2dab0faac8a",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_02_241000_add_accounting_voucher_to_sales_table.php": {
+    "mtime": 1791436037.0210657,
+    "seen": 1796942991.650538,
+    "ast_hash": "da3d0a7fd8a5e8d46ef7ecbd451b39d6",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_02_241100_add_accounting_voucher_to_support_documents_table.php": {
+    "mtime": 1791436037.0220592,
+    "seen": 1796942991.650542,
+    "ast_hash": "9e7ea98b9f74f8376ba7d97daa06ad24",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_02_241200_add_accounting_voucher_to_payroll_runs_table.php": {
+    "mtime": 1791436037.0263832,
+    "seen": 1796942991.650546,
+    "ast_hash": "280b673f942949621d44f1f9519ef849",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_02_250000_create_factus_credentials_table.php": {
+    "mtime": 1791436037.0293627,
+    "seen": 1796942991.6505497,
+    "ast_hash": "0bec44d5dc641cbd8d5b9eca491aa5c6",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_02_251000_add_factus_fields_to_sales_table.php": {
+    "mtime": 1791436037.0687914,
+    "seen": 1796942991.650554,
+    "ast_hash": "f55dd2cdb09be43c335146be02c088bc",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_02_252000_add_factus_fields_to_support_documents_table.php": {
+    "mtime": 1791436037.072765,
+    "seen": 1796942991.650558,
+    "ast_hash": "42e581761f123962441d486dfba4e3b4",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_02_253000_add_payroll_range_to_factus_credentials_table.php": {
+    "mtime": 1791436037.0747511,
+    "seen": 1796942991.6505618,
+    "ast_hash": "dd128e513b765b19e089814344fa8d42",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_02_254000_add_factus_fields_to_payroll_lines_table.php": {
+    "mtime": 1791436037.0765197,
+    "seen": 1796942991.6505654,
+    "ast_hash": "669718e3744a32ad45617de60db8eeb2",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_03_010000_scope_accounting_voucher_consecutive_per_company.php": {
+    "mtime": 1791436037.0864508,
+    "seen": 1796942991.6505694,
+    "ast_hash": "bf92451a3889b041403f635e23710b65",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_08_230616_create_currency_rates_table.php": {
+    "mtime": 1791500799.8556411,
+    "seen": 1796942991.6505733,
+    "ast_hash": "a40e86d613cfd847d4cf6e9119fc78fb",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_09_055659_add_accounting_accounts_to_items_table.php": {
+    "mtime": 1791525435.6105368,
+    "seen": 1796942991.6505768,
+    "ast_hash": "29be5d8129e97c32521cfdca6e210936",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_10_000539_add_costing_fields_to_items_table.php": {
+    "mtime": 1791590751.359753,
+    "seen": 1796942991.650581,
+    "ast_hash": "36cf3b2517a2f29966c77e10d156a2e2",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_10_040449_create_payments_table.php": {
+    "mtime": 1791605110.085502,
+    "seen": 1796942991.6505845,
+    "ast_hash": "7d70723367d9bf1a1f802ebca758862c",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_10_040450_add_skip_dian_to_sales_and_support_documents_tables.php": {
+    "mtime": 1791605127.2533808,
+    "seen": 1796942991.6505885,
+    "ast_hash": "c300d0be010ac6b9a7684c107e39f468",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_10_043121_create_cash_register_sessions_table.php": {
+    "mtime": 1791606696.3081925,
+    "seen": 1796942991.6505923,
+    "ast_hash": "9144aab0370164a5a36cc51579376810",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_10_053016_add_social_security_operator_url_to_companies_table.php": {
+    "mtime": 1791610252.317534,
+    "seen": 1796942991.6505961,
+    "ast_hash": "6f74f7f509358773cf964f157c10b63c",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_10_054130_add_tax_rates_to_companies_table.php": {
+    "mtime": 1791610906.4814909,
+    "seen": 1796942991.6506002,
+    "ast_hash": "13e913cb7c31820a65e4fc10a04bf662",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_10_055133_add_bank_details_to_payment_methods_table.php": {
+    "mtime": 1791611501.3737235,
+    "seen": 1796942991.6506042,
+    "ast_hash": "26735f3fcb7303d0d948225e8a9a1c22",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_11_160046_add_cash_fields_to_delivery_stops_table.php": {
+    "mtime": 1791868421.2358522,
+    "seen": 1796942991.650608,
+    "ast_hash": "471b5de944125969004d20d9c018d281",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_11_160047_create_cash_register_movements_table.php": {
+    "mtime": 1791868421.2318795,
+    "seen": 1796942991.6506116,
+    "ast_hash": "bf09ac72b98410e066f5cb313289a29c",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_11_160049_create_cash_register_expenses_table.php": {
+    "mtime": 1791868421.23486,
+    "seen": 1796942991.6506157,
+    "ast_hash": "5431b91a8262695120f327d1fe08ace6",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_11_160050_add_denominations_to_cash_register_sessions_table.php": {
+    "mtime": 1791868421.2614543,
+    "seen": 1796942991.6506195,
+    "ast_hash": "20e207b361847a051d2361cb2d6dc5bd",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_16_000001_complete_cash_register_settlements.php": {
+    "mtime": 1792131809.9885716,
+    "seen": 1796942991.6506233,
+    "ast_hash": "bb71816033ee910920ff81bb4a1e71c6",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_29_233040_add_expense_date_to_cash_register_expenses_table.php": {
+    "mtime": 1793316762.278132,
+    "seen": 1796942991.650627,
+    "ast_hash": "d5d2107775d8e9ed065e8d9efec35b2d",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_30_051600_add_unit_conversions_to_inventory_tables.php": {
+    "mtime": 1793425042.0447536,
+    "seen": 1796942991.650631,
+    "ast_hash": "317b4e0503ee37c76c6e8c380c0592c8",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_30_051605_add_partner_flag_to_companies_table.php": {
+    "mtime": 1793425042.0636277,
+    "seen": 1796942991.6506345,
+    "ast_hash": "e2a7b9ecaf2fa3d6b162ac6f52c60fcc",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_10_31_021058_add_address_fields_to_third_parties_table.php": {
+    "mtime": 1793425042.072567,
+    "seen": 1796942991.6506383,
+    "ast_hash": "4b8547395bec9f12f6f6b56b3a311138",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_11_03_211400_create_opening_balance_invoices_table.php": {
+    "mtime": 1793760186.313279,
+    "seen": 1796942991.650642,
+    "ast_hash": "6c57c6f2785e8e855007ae83ca2a0019",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_11_04_051321_add_payment_method_to_sales_table.php": {
+    "mtime": 1793769798.1417298,
+    "seen": 1796942991.6506457,
+    "ast_hash": "cf125afce14475444acaf6ac82328e2e",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_11_05_042356_add_credit_note_fields_to_commercial_documents_and_factus_credentials.php": {
+    "mtime": 1793852711.7442586,
+    "seen": 1796942991.6506495,
+    "ast_hash": "ae90a5232119b66e1f7dd8cb705beda9",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_11_06_000159_create_accounting_periods_table.php": {
+    "mtime": 1793929242.466406,
+    "seen": 1796942991.6506534,
+    "ast_hash": "f8d8de6e5efc425c9d34e116d771d953",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_11_06_000201_create_accounting_period_events_table.php": {
+    "mtime": 1793929488.3974354,
+    "seen": 1796942991.6506572,
+    "ast_hash": "9a0c6cba00c5ed112e9543b094efaf66",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_11_06_000204_create_bank_opening_balances_table.php": {
+    "mtime": 1793923413.0216677,
+    "seen": 1796942991.6506605,
+    "ast_hash": "c7e5c8654aaef9cb3e90b52eee07891f",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_11_06_000207_add_payment_method_to_bank_statements_table.php": {
+    "mtime": 1793923413.2814674,
+    "seen": 1796942991.6506643,
+    "ast_hash": "046bf28984708cecaf87a18f8ab5c2a7",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_11_08_203444_add_verification_digit_to_third_parties_table.php": {
+    "mtime": 1794170260.6381457,
+    "seen": 1796942991.6506681,
+    "ast_hash": "89d2f0d4206de4e33c359a832adfbd16",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_11_08_220325_add_creator_to_third_parties_table.php": {
+    "mtime": 1794175474.9310036,
+    "seen": 1796942991.650672,
+    "ast_hash": "16ddf2032261c4d910887683746667d8",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_11_10_024842_add_internal_sale_consecutive_to_companies_table.php": {
+    "mtime": 1794278955.8210974,
+    "seen": 1796942991.6506758,
+    "ast_hash": "9b4687a5e0b77d41fa8726a3bf1798bf",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_11_11_030541_add_voucher_and_reference_to_payments_and_bank_statements.php": {
+    "mtime": 1794366390.731383,
+    "seen": 1796942991.6506798,
+    "ast_hash": "6a689de9be8e08d6ed617ccb0343fb4e",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_11_12_024226_create_bank_journals_table.php": {
+    "mtime": 1794455357.142506,
+    "seen": 1796942991.6506834,
+    "ast_hash": "2a7d94bf0f1ab14aea38e08b1dc70730",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_11_12_050009_add_fiscal_responsibilities_to_third_parties_table.php": {
+    "mtime": 1794459853.1985016,
+    "seen": 1796942991.6506877,
+    "ast_hash": "618f95f1b1bc81be42346957903c906c",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_11_12_232951_add_withholding_total_to_payments_table.php": {
+    "mtime": 1794526234.0357904,
+    "seen": 1796942991.6506915,
+    "ast_hash": "8fc6c170c214b5ea4f471c87a4914cd2",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_11_15_190927_add_is_adjustment_to_accounting_voucher_lines_table.php": {
+    "mtime": 1794769806.8601797,
+    "seen": 1796942991.6506953,
+    "ast_hash": "986debf71eb8fbe21ff60749b384ab37",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_11_15_205334_add_adjustment_total_to_payments_table.php": {
+    "mtime": 1794776047.49707,
+    "seen": 1796942991.650699,
+    "ast_hash": "e2ce62e792773dae8de5472ab3d0aeed",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_11_17_033512_add_deletion_audit_to_payments_table.php": {
+    "mtime": 1794886545.25501,
+    "seen": 1796942991.6507025,
+    "ast_hash": "49eb66ad8bc05c995c0f67d85212a675",
+    "semantic_hash": ""
+  },
+  "database/migrations/2026_11_19_040919_add_debit_note_numbering_range_to_factus_credentials_table.php": {
+    "mtime": 1795061427.1268682,
+    "seen": 1796942991.6507063,
+    "ast_hash": "44992e85b5432569c50956224592ac9d",
+    "semantic_hash": ""
+  },
+  "database/seeders/BankStatementSeeder.php": {
+    "mtime": 1791436037.0884392,
+    "seen": 1796942991.65071,
+    "ast_hash": "b2261f87b90234b7118c8e99148a6662",
+    "semantic_hash": ""
+  },
+  "database/seeders/DatabaseSeeder.php": {
+    "mtime": 1791433052.315343,
+    "seen": 1796942991.650714,
+    "ast_hash": "ab1e985d74209458e33e0f4eb89fb77e",
+    "semantic_hash": ""
+  },
+  "database/seeders/ResolutionSeeder.php": {
+    "mtime": 1791436037.0904248,
+    "seen": 1796942991.6507175,
+    "ast_hash": "86d2dec8410004ee1e53c2abea807309",
+    "semantic_hash": ""
+  },
+  "database/seeders/TaxWithholdingSeeder.php": {
+    "mtime": 1791436037.0924127,
+    "seen": 1796942991.6507213,
+    "ast_hash": "43433aabbb28b9f1fa668730b30e2eb6",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/app/Exports/ExcelExport.php": {
+    "mtime": 1791436037.1182384,
+    "seen": 1796942991.6507254,
+    "ast_hash": "79931f56701680ca0648aa866fca07c6",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/app/Exports/FinancialReportExport.php": {
+    "mtime": 1791436037.124198,
+    "seen": 1796942991.6507294,
+    "ast_hash": "b58cb417455b5d8b743b00e13a89c3b4",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/app/Http/Controllers/ReportController.php": {
+    "mtime": 1791436037.129675,
+    "seen": 1796942991.6507332,
+    "ast_hash": "aeee2fccbe4f20b45874cdaa6ec2cd2a",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/app/Http/Middleware/EnsureReportAccess.php": {
+    "mtime": 1791436037.1336474,
+    "seen": 1796942991.6507368,
+    "ast_hash": "8d099d4636a7785601f31b713eebe4b5",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/app/Http/Requests/ReportFilterRequest.php": {
+    "mtime": 1791436037.1346428,
+    "seen": 1796942991.650741,
+    "ast_hash": "377fd9ab7a47251564b4b875d2229974",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/app/Models/Account.php": {
+    "mtime": 1791436037.1415944,
+    "seen": 1796942991.6507452,
+    "ast_hash": "ae5ad00f85b2260e504955da5547a832",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/app/Models/FinancialMovement.php": {
+    "mtime": 1791436037.149541,
+    "seen": 1796942991.650749,
+    "ast_hash": "f896b121164061fdeb823b947627e05c",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/app/Models/ReportTemplate.php": {
+    "mtime": 1791436037.1515274,
+    "seen": 1796942991.6507528,
+    "ast_hash": "87c893a53501eaa25ee19d959e54d992",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/app/Models/User.php": {
+    "mtime": 1791436037.1555023,
+    "seen": 1796942991.6507566,
+    "ast_hash": "a53f898256d7ed75487b7b8fee364ad4",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/app/Services/ExcelReportService.php": {
+    "mtime": 1791436037.1594753,
+    "seen": 1796942991.6507607,
+    "ast_hash": "a380e6e8d5807cafd283e050388948e9",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/app/Services/PdfReportService.php": {
+    "mtime": 1791436037.1624553,
+    "seen": 1796942991.650764,
+    "ast_hash": "b909186ea48034a8b65f11f693832822",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/app/Services/ReportService.php": {
+    "mtime": 1791436037.1634479,
+    "seen": 1796942991.6507676,
+    "ast_hash": "bc433bebdce168f65579ebb83950a8eb",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/app/Support/ReportFilters.php": {
+    "mtime": 1791436037.1674218,
+    "seen": 1796942991.6508086,
+    "ast_hash": "010b6e91b79bc400a6b73c07fbea95ea",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/composer.json": {
+    "mtime": 1791436037.2270215,
+    "seen": 1796942991.6508179,
+    "ast_hash": "f13c31b197561d5561cae4eb42826b4b",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/config/reports.php": {
+    "mtime": 1791436037.3641007,
+    "seen": 1796942991.6508238,
+    "ast_hash": "d7f459ddbd7a9484eee07cf810aeab46",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/database/factories/AccountFactory.php": {
+    "mtime": 1791436037.486424,
+    "seen": 1796942991.6508284,
+    "ast_hash": "4b1bdee15fd184d15d12830caea73e60",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/database/factories/FinancialMovementFactory.php": {
+    "mtime": 1791436037.4903994,
+    "seen": 1796942991.6508324,
+    "ast_hash": "ca455331bc222d2ba9d523bef4452265",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/database/migrations/2026_01_01_000001_create_accounts_table.php": {
+    "mtime": 1791436037.4923842,
+    "seen": 1796942991.6508365,
+    "ast_hash": "c30c2b0ae4de31b9561c7d568570a96d",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/database/migrations/2026_01_01_000002_create_financial_movements_table.php": {
+    "mtime": 1791436037.498345,
+    "seen": 1796942991.6508405,
+    "ast_hash": "7cc2674eb76223e03b30ff3d8179f32b",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/database/migrations/2026_01_01_000003_create_report_templates_table.php": {
+    "mtime": 1791436037.5003314,
+    "seen": 1796942991.6508446,
+    "ast_hash": "b21e6a7f56363374aa20ee6fae436753",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/database/seeders/AccountSeeder.php": {
+    "mtime": 1791436037.5062919,
+    "seen": 1796942991.6508489,
+    "ast_hash": "1b2aa4bb3dfda90fb225885bd7b6781f",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/database/seeders/FinancialMovementSeeder.php": {
+    "mtime": 1791436037.5072842,
+    "seen": 1796942991.650853,
+    "ast_hash": "b49a0e7e8b8f2e9a291aed7275aa2a07",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/package.json": {
+    "mtime": 1791436037.5132446,
+    "seen": 1796942991.6508567,
+    "ast_hash": "8903417581ac22c698463fe6e73b296e",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/resources/css/reports.css": {
+    "mtime": 1791436038.1975641,
+    "seen": 1796942991.6508613,
+    "ast_hash": "fd5da83373edeec9f4d48d9cdb988274",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/resources/js/reports/index.js": {
+    "mtime": 1791436038.3237782,
+    "seen": 1796942991.6508653,
+    "ast_hash": "6fe78d677fa52212f244eba7d9f71119",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/resources/views/reports/dashboard.blade.php": {
+    "mtime": 1791436038.3290226,
+    "seen": 1796942991.650869,
+    "ast_hash": "50fa3cfef76ef4d6095890c5be60ba4e",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/resources/views/reports/export.blade.php": {
+    "mtime": 1791436038.333001,
+    "seen": 1796942991.650873,
+    "ast_hash": "fa62d350ca2ee7e9b2de8bdd7f04054c",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/resources/views/reports/index.blade.php": {
+    "mtime": 1791436038.335981,
+    "seen": 1796942991.6508765,
+    "ast_hash": "c40f15993ac384e15a615d8dfebf06df",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/resources/views/reports/pdf.blade.php": {
+    "mtime": 1791436038.338961,
+    "seen": 1796942991.6508806,
+    "ast_hash": "d4f3b6248f8d4dc2515da876bc03ebee",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/routes/web.php": {
+    "mtime": 1791436038.3677666,
+    "seen": 1796942991.6508844,
+    "ast_hash": "007a4a02a24a50994c097c9ccc337ba3",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/tests/Feature/ReportControllerTest.php": {
+    "mtime": 1791436038.419421,
+    "seen": 1796942991.6508882,
+    "ast_hash": "143ae9c921d51264bc543d8370f0db32",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/vite.config.js": {
+    "mtime": 1791436038.4243875,
+    "seen": 1796942991.6508918,
+    "ast_hash": "63aead16d1150b3db9b595eb72cb1edc",
+    "semantic_hash": ""
+  },
+  "package.json": {
+    "mtime": 1791436038.4678807,
+    "seen": 1796942991.6508958,
+    "ast_hash": "574d3f9ced554cc290162e831c6f9d39",
+    "semantic_hash": ""
+  },
+  "postcss.config.js": {
+    "mtime": 1791436038.4788072,
+    "seen": 1796942991.6508996,
+    "ast_hash": "40617f13f9f0033c23f7830f6344cfd8",
+    "semantic_hash": ""
+  },
+  "public/index.php": {
+    "mtime": 1791433052.315343,
+    "seen": 1796942991.6509035,
+    "ast_hash": "d8eda274115af5fd2aaa8230af329ef7",
+    "semantic_hash": ""
+  },
+  "resources/css/app.css": {
+    "mtime": 1791436038.9806888,
+    "seen": 1796942991.650907,
+    "ast_hash": "c040ed42da55bbd3300ce3fb11cfc458",
+    "semantic_hash": ""
+  },
+  "resources/js/app.js": {
+    "mtime": 1794280982.388469,
+    "seen": 1796942991.6509106,
+    "ast_hash": "7a47df8d2b3e5036c0fa1e3ce3a69962",
+    "semantic_hash": ""
+  },
+  "resources/js/select-search.js": {
+    "mtime": 1794544150.0775435,
+    "seen": 1796942991.6509147,
+    "ast_hash": "e5764d6acff09ced24aff64837113c3e",
+    "semantic_hash": ""
+  },
+  "resources/views/accounting/index.blade.php": {
+    "mtime": 1793753821.796319,
+    "seen": 1796942991.6509185,
+    "ast_hash": "ce1d2fd435cc98aaef7e0cec45648cd9",
+    "semantic_hash": ""
+  },
+  "resources/views/accounting/opening-balances/index.blade.php": {
+    "mtime": 1793754964.13879,
+    "seen": 1796942991.6509225,
+    "ast_hash": "2fbee5428db69e3e9d1c9eb79d4cfa4a",
+    "semantic_hash": ""
+  },
+  "resources/views/accounting/puc/index.blade.php": {
+    "mtime": 1791436038.9955885,
+    "seen": 1796942991.650926,
+    "ast_hash": "61ba96d85b18114a6967cac31a9c5e1c",
+    "semantic_hash": ""
+  },
+  "resources/views/accounting/vouchers/accounting.blade.php": {
+    "mtime": 1794631402.6221426,
+    "seen": 1796942991.65093,
+    "ast_hash": "a7ba11b684dda732b8255ccdd05429c3",
+    "semantic_hash": ""
+  },
+  "resources/views/accounting/vouchers/edit.blade.php": {
+    "mtime": 1794776193.2512133,
+    "seen": 1796942991.6509333,
+    "ast_hash": "1a36c6b87b62498a3a7a952ca42b45d0",
+    "semantic_hash": ""
+  },
+  "resources/views/accounting/vouchers/index.blade.php": {
+    "mtime": 1795408818.6052685,
+    "seen": 1796942991.650937,
+    "ast_hash": "407a9c3b7a366e1199020adc3efc3784",
+    "semantic_hash": ""
+  },
+  "resources/views/accounting/vouchers/statement.blade.php": {
+    "mtime": 1791436039.0942945,
+    "seen": 1796942991.650941,
+    "ast_hash": "a081c6f682eb37a9404d445ba1c2b084",
+    "semantic_hash": ""
+  },
+  "resources/views/admin/index.blade.php": {
+    "mtime": 1796081835.807882,
+    "seen": 1796942991.6509445,
+    "ast_hash": "1c0f5c1bcabed27ff0fcb224c02c2b05",
+    "semantic_hash": ""
+  },
+  "resources/views/auth/confirm-password.blade.php": {
+    "mtime": 1791436039.1042273,
+    "seen": 1796942991.6509483,
+    "ast_hash": "3257561582b0f322668ba76a7eefd389",
+    "semantic_hash": ""
+  },
+  "resources/views/auth/forgot-password.blade.php": {
+    "mtime": 1791436039.1062152,
+    "seen": 1796942991.6509523,
+    "ast_hash": "7187c08d038738c11554cf373ebf0fb6",
+    "semantic_hash": ""
+  },
+  "resources/views/auth/login.blade.php": {
+    "mtime": 1793425042.2464,
+    "seen": 1796942991.6509564,
+    "ast_hash": "a076cbb45dc7e9a8967769f8047d88de",
+    "semantic_hash": ""
+  },
+  "resources/views/auth/register.blade.php": {
+    "mtime": 1793425042.294134,
+    "seen": 1796942991.65096,
+    "ast_hash": "e95076f219dedd3c6c1adb7920f17ae5",
+    "semantic_hash": ""
+  },
+  "resources/views/auth/reset-password.blade.php": {
+    "mtime": 1791436039.1270761,
+    "seen": 1796942991.6509638,
+    "ast_hash": "26ea6cc5e943936ca8c60d2d54261961",
+    "semantic_hash": ""
+  },
+  "resources/views/auth/verify-email.blade.php": {
+    "mtime": 1791436039.1290631,
+    "seen": 1796942991.6509674,
+    "ast_hash": "12bbb06a84fdacd09f21b16f4ba38de7",
+    "semantic_hash": ""
+  },
+  "resources/views/bank-reconciliation/index.blade.php": {
+    "mtime": 1796081835.7272975,
+    "seen": 1796942991.650971,
+    "ast_hash": "e8615995ff17f2134879d316d81ea930",
+    "semantic_hash": ""
+  },
+  "resources/views/bulk-operations/index.blade.php": {
+    "mtime": 1796081835.8016622,
+    "seen": 1796942991.650975,
+    "ast_hash": "7071050dfa13a266cb826c39d1c301bd",
+    "semantic_hash": ""
+  },
+  "resources/views/bulk-operations/print.blade.php": {
+    "mtime": 1796081835.7996752,
+    "seen": 1796942991.650979,
+    "ast_hash": "19b9da193a19fdbddb933467650232f0",
+    "semantic_hash": ""
+  },
+  "resources/views/cash-register/index.blade.php": {
+    "mtime": 1794019639.8313444,
+    "seen": 1796942991.6509829,
+    "ast_hash": "b30a1a7353179d99bb0315d0e3a4b004",
+    "semantic_hash": ""
+  },
+  "resources/views/commercial-documents/index.blade.php": {
+    "mtime": 1795408818.4423082,
+    "seen": 1796942991.6509862,
+    "ast_hash": "2209fe3f1fdbe7d7f3b38bfee4c077bc",
+    "semantic_hash": ""
+  },
+  "resources/views/commercial-documents/print.blade.php": {
+    "mtime": 1795408818.2677603,
+    "seen": 1796942991.65099,
+    "ast_hash": "556b600a57acb098e48c73ef14754513",
+    "semantic_hash": ""
+  },
+  "resources/views/commercial-documents/statement.blade.php": {
+    "mtime": 1795408817.209907,
+    "seen": 1796942991.6509938,
+    "ast_hash": "40a34427d4689b659dd62f4ae343946a",
+    "semantic_hash": ""
+  },
+  "resources/views/components/application-logo.blade.php": {
+    "mtime": 1796081835.4595253,
+    "seen": 1796942991.6509974,
+    "ast_hash": "b11d2eebedceedf61ca67f6f2da0416c",
+    "semantic_hash": ""
+  },
+  "resources/views/components/auth-session-status.blade.php": {
+    "mtime": 1791436040.092796,
+    "seen": 1796942991.6510015,
+    "ast_hash": "f218fe6e9c1865c2ccf8ab8936e03fbc",
+    "semantic_hash": ""
+  },
+  "resources/views/components/danger-button.blade.php": {
+    "mtime": 1791436040.122596,
+    "seen": 1796942991.6510053,
+    "ast_hash": "c942cac6317d5bf292753c74e39a0740",
+    "semantic_hash": ""
+  },
+  "resources/views/components/document-preview.blade.php": {
+    "mtime": 1794013901.5615678,
+    "seen": 1796942991.6510088,
+    "ast_hash": "032a5e75e9c51bb67bbae09aa6e1c3d0",
+    "semantic_hash": ""
+  },
+  "resources/views/components/dropdown-link.blade.php": {
+    "mtime": 1791436040.1315358,
+    "seen": 1796942991.6510124,
+    "ast_hash": "1442d4ec7334419096ceb677e753e0cf",
+    "semantic_hash": ""
+  },
+  "resources/views/components/dropdown.blade.php": {
+    "mtime": 1791436040.1374958,
+    "seen": 1796942991.6510165,
+    "ast_hash": "744fbaf442e81ebbf5819ae9432761df",
+    "semantic_hash": ""
+  },
+  "resources/views/components/input-error.blade.php": {
+    "mtime": 1791436040.1394823,
+    "seen": 1796942991.65102,
+    "ast_hash": "cbe33d64f94575b76267cbb6878e88d8",
+    "semantic_hash": ""
+  },
+  "resources/views/components/input-label.blade.php": {
+    "mtime": 1791436040.1414692,
+    "seen": 1796942991.6510236,
+    "ast_hash": "9e713254eb286b92e50de032b4f1e2e4",
+    "semantic_hash": ""
+  },
+  "resources/views/components/modal.blade.php": {
+    "mtime": 1791436040.2121475,
+    "seen": 1796942991.6510272,
+    "ast_hash": "030dab9aaf050f44bee40532fc5b906a",
+    "semantic_hash": ""
+  },
+  "resources/views/components/nav-link.blade.php": {
+    "mtime": 1791436040.3948548,
+    "seen": 1796942991.6510308,
+    "ast_hash": "2e3873c46196df715f42705950a1ade7",
+    "semantic_hash": ""
+  },
+  "resources/views/components/primary-button.blade.php": {
+    "mtime": 1791436040.7609782,
+    "seen": 1796942991.6510346,
+    "ast_hash": "a9e11d81e853e101adb1964e74241686",
+    "semantic_hash": ""
+  },
+  "resources/views/components/responsive-nav-link.blade.php": {
+    "mtime": 1791436041.0927136,
+    "seen": 1796942991.651058,
+    "ast_hash": "7c294b1357fef2bde22c49f5eb379f02",
+    "semantic_hash": ""
+  },
+  "resources/views/components/secondary-button.blade.php": {
+    "mtime": 1791436041.338112,
+    "seen": 1796942991.651083,
+    "ast_hash": "0bba7f2251160081062a1085be9dd117",
+    "semantic_hash": ""
+  },
+  "resources/views/components/text-input.blade.php": {
+    "mtime": 1791436041.445582,
+    "seen": 1796942991.6510887,
+    "ast_hash": "1dae0e9813a545adc0dfad19320eca02",
+    "semantic_hash": ""
+  },
+  "resources/views/components/voucher-modal.blade.php": {
+    "mtime": 1791640306.0013776,
+    "seen": 1796942991.651093,
+    "ast_hash": "e92cfe3f9fe5bb20627a791fa516aa79",
+    "semantic_hash": ""
+  },
+  "resources/views/costs/index.blade.php": {
+    "mtime": 1793923689.3870573,
+    "seen": 1796942991.6510975,
+    "ast_hash": "bf6f7b00a77fea4c42f61a0152fc90b5",
+    "semantic_hash": ""
+  },
+  "resources/views/currency/index.blade.php": {
+    "mtime": 1791500976.3627484,
+    "seen": 1796942991.6511014,
+    "ast_hash": "9b1ac9e72b98e2affb6c0232fb0a61a9",
+    "semantic_hash": ""
+  },
+  "resources/views/dashboard.blade.php": {
+    "mtime": 1796084404.2509983,
+    "seen": 1796942991.6511052,
+    "ast_hash": "8e72f5b496e38db59c4b8453db551591",
+    "semantic_hash": ""
+  },
+  "resources/views/emails/commercial-document.blade.php": {
+    "mtime": 1795408818.441315,
+    "seen": 1796942991.6511095,
+    "ast_hash": "37858edb59fee7c661dd62127231abee",
+    "semantic_hash": ""
+  },
+  "resources/views/errors/403.blade.php": {
+    "mtime": 1791525032.221059,
+    "seen": 1796942991.6511164,
+    "ast_hash": "4c3f35ec34dd579799dc69a30b1ca5a2",
+    "semantic_hash": ""
+  },
+  "resources/views/errors/422.blade.php": {
+    "mtime": 1791525017.5106964,
+    "seen": 1796942991.6511214,
+    "ast_hash": "26f3374a7518789c179bb4fbe2a574ac",
+    "semantic_hash": ""
+  },
+  "resources/views/errors/500.blade.php": {
+    "mtime": 1791525053.48428,
+    "seen": 1796942991.651125,
+    "ast_hash": "fac0b6635f2823bca95865b80cf4aef7",
+    "semantic_hash": ""
+  },
+  "resources/views/financial-dashboard/index.blade.php": {
+    "mtime": 1791605739.1733997,
+    "seen": 1796942991.6511288,
+    "ast_hash": "0ebece995c082040d28cc07e35dad517",
+    "semantic_hash": ""
+  },
+  "resources/views/items/create.blade.php": {
+    "mtime": 1793752754.1133177,
+    "seen": 1796942991.6511333,
+    "ast_hash": "11de9a226d8d66e6ad8d8bb4cadba800",
+    "semantic_hash": ""
+  },
+  "resources/views/items/edit.blade.php": {
+    "mtime": 1793752805.2647483,
+    "seen": 1796942991.6511369,
+    "ast_hash": "2c10c29771daa807bf246b0ecc554578",
+    "semantic_hash": ""
+  },
+  "resources/views/items/index.blade.php": {
+    "mtime": 1794115747.7747922,
+    "seen": 1796942991.6511407,
+    "ast_hash": "34e881959b09a24a61c12da7b3ea0ef3",
+    "semantic_hash": ""
+  },
+  "resources/views/layouts/app.blade.php": {
+    "mtime": 1791436042.436118,
+    "seen": 1796942991.6511443,
+    "ast_hash": "2a75ce2cd5860f900372dab28e8da241",
+    "semantic_hash": ""
+  },
+  "resources/views/layouts/guest.blade.php": {
+    "mtime": 1793425042.5769901,
+    "seen": 1796942991.6511478,
+    "ast_hash": "2deb8bba17df346853ad250813942618",
+    "semantic_hash": ""
+  },
+  "resources/views/layouts/navigation.blade.php": {
+    "mtime": 1796081835.4595253,
+    "seen": 1796942991.6511517,
+    "ast_hash": "3a6bc2f442ed6bc78296dbdf71ac09a7",
+    "semantic_hash": ""
+  },
+  "resources/views/logistics/index.blade.php": {
+    "mtime": 1796081835.7957017,
+    "seen": 1796942991.6511555,
+    "ast_hash": "5f3530078203c80bf52e1fc0c109ddb4",
+    "semantic_hash": ""
+  },
+  "resources/views/logistics/manifest.blade.php": {
+    "mtime": 1796081835.7907357,
+    "seen": 1796942991.651159,
+    "ast_hash": "6e317e7c12e6f00c138f61fe5496b35e",
+    "semantic_hash": ""
+  },
+  "resources/views/logistics/show.blade.php": {
+    "mtime": 1796081835.7937145,
+    "seen": 1796942991.6511626,
+    "ast_hash": "0fa70952e7e1d9506475e6df850a0f3a",
+    "semantic_hash": ""
+  },
+  "resources/views/numbering-resolutions/index.blade.php": {
+    "mtime": 1795408818.4535744,
+    "seen": 1796942991.6511662,
+    "ast_hash": "9825803606a82da43164019192e2e318",
+    "semantic_hash": ""
+  },
+  "resources/views/payments/create.blade.php": {
+    "mtime": 1794527532.4945586,
+    "seen": 1796942991.6511698,
+    "ast_hash": "a6e578bb1645a53db07c45533c7144f5",
+    "semantic_hash": ""
+  },
+  "resources/views/payroll/index.blade.php": {
+    "mtime": 1796081835.808876,
+    "seen": 1796942991.6511734,
+    "ast_hash": "1e1341a11c9389e6c90dc51553cfc6c6",
+    "semantic_hash": ""
+  },
+  "resources/views/payroll/main.blade.php": {
+    "mtime": 1791437674.7516866,
+    "seen": 1796942991.651177,
+    "ast_hash": "a2d5cbf7e7397eae66d324458b1a72f5",
+    "semantic_hash": ""
+  },
+  "resources/views/payroll/show.blade.php": {
+    "mtime": 1794455357.1803153,
+    "seen": 1796942991.6511807,
+    "ast_hash": "c0ec876c6681a3ba8d50335188ae33c9",
+    "semantic_hash": ""
+  },
+  "resources/views/period-closing/index.blade.php": {
+    "mtime": 1793923853.2208755,
+    "seen": 1796942991.651184,
+    "ast_hash": "7c9fbc9cfc3dd344a76bf3899fe3e415",
+    "semantic_hash": ""
+  },
+  "resources/views/pos/index.blade.php": {
+    "mtime": 1794019017.8570316,
+    "seen": 1796942991.6511877,
+    "ast_hash": "d66fbeac323f5373df5b5d37bf36d17a",
+    "semantic_hash": ""
+  },
+  "resources/views/profile/edit.blade.php": {
+    "mtime": 1791436043.0870824,
+    "seen": 1796942991.651191,
+    "ast_hash": "f10a1444171fdbb04f7324d81650bd12",
+    "semantic_hash": ""
+  },
+  "resources/views/profile/partials/delete-user-form.blade.php": {
+    "mtime": 1791436043.1698635,
+    "seen": 1796942991.6511946,
+    "ast_hash": "a25eb31697fd304c08564761caf78b3d",
+    "semantic_hash": ""
+  },
+  "resources/views/profile/partials/update-password-form.blade.php": {
+    "mtime": 1791436043.2081985,
+    "seen": 1796942991.6511986,
+    "ast_hash": "3249c195fce50ee8c31383658684ad22",
+    "semantic_hash": ""
+  },
+  "resources/views/profile/partials/update-profile-information-form.blade.php": {
+    "mtime": 1791436043.2171366,
+    "seen": 1796942991.651203,
+    "ast_hash": "1b82e346a6a41d5783f27769d6d02788",
+    "semantic_hash": ""
+  },
+  "resources/views/purchases/edit.blade.php": {
+    "mtime": 1794280985.1830537,
+    "seen": 1796942991.6512067,
+    "ast_hash": "1f3d2cf7fe66ae8316c1da87b2d9b1e2",
+    "semantic_hash": ""
+  },
+  "resources/views/purchases/index.blade.php": {
+    "mtime": 1796081835.7907357,
+    "seen": 1796942991.6512105,
+    "ast_hash": "ed31628f2f5de68be2f8b6b6c6427deb",
+    "semantic_hash": ""
+  },
+  "resources/views/purchases/payables.blade.php": {
+    "mtime": 1791609960.4290123,
+    "seen": 1796942991.6512146,
+    "ast_hash": "8568987d82f852257ac4c0826b8d1d1e",
+    "semantic_hash": ""
+  },
+  "resources/views/purchases/show.blade.php": {
+    "mtime": 1795060925.5098913,
+    "seen": 1796942991.6512182,
+    "ast_hash": "5a27f1aa38b4448c73e19c81ebf7c196",
+    "semantic_hash": ""
+  },
+  "resources/views/purchases/statement.blade.php": {
+    "mtime": 1794776065.053375,
+    "seen": 1796942991.651222,
+    "ast_hash": "01876a6dc8798814818e3d60c4f05700",
+    "semantic_hash": ""
+  },
+  "resources/views/regulations/index.blade.php": {
+    "mtime": 1795408818.4535744,
+    "seen": 1796942991.651226,
+    "ast_hash": "9da58b7e63b6488bc8dc99b72c320c6f",
+    "semantic_hash": ""
+  },
+  "resources/views/reports/financial-statements-pdf.blade.php": {
+    "mtime": 1795155064.6895936,
+    "seen": 1796942991.65123,
+    "ast_hash": "f679b7413a35267a98e56ad1383d1f39",
+    "semantic_hash": ""
+  },
+  "resources/views/reports/financial-statements.blade.php": {
+    "mtime": 1795155064.562447,
+    "seen": 1796942991.6512341,
+    "ast_hash": "9b34ce6b29d490c0742fc12d73100eab",
+    "semantic_hash": ""
+  },
+  "resources/views/reports/index.blade.php": {
+    "mtime": 1795408818.4423082,
+    "seen": 1796942991.6512377,
+    "ast_hash": "e03b2d666786dd19fb9236dc562be259",
+    "semantic_hash": ""
+  },
+  "resources/views/reports/partials/financial-statements-content.blade.php": {
+    "mtime": 1795155115.2830064,
+    "seen": 1796942991.6512413,
+    "ast_hash": "aef4e8bdb1826f498a883cd183b2ef92",
+    "semantic_hash": ""
+  },
+  "resources/views/reports/print.blade.php": {
+    "mtime": 1791436043.2457385,
+    "seen": 1796942991.6512449,
+    "ast_hash": "8b76f6fe3a16e26f83930dbd368b82e2",
+    "semantic_hash": ""
+  },
+  "resources/views/sales/edit.blade.php": {
+    "mtime": 1794280983.7512295,
+    "seen": 1796942991.6512487,
+    "ast_hash": "065165488ba1d9bb8e24f741be58dc19",
+    "semantic_hash": ""
+  },
+  "resources/views/sales/index.blade.php": {
+    "mtime": 1796081835.4595253,
+    "seen": 1796942991.6512527,
+    "ast_hash": "8cdc467d735b100abc53958c192fe1d2",
+    "semantic_hash": ""
+  },
+  "resources/views/sales/show.blade.php": {
+    "mtime": 1795060923.9743292,
+    "seen": 1796942991.6512566,
+    "ast_hash": "cd85102ce65ece154cab1e9c99d0e760",
+    "semantic_hash": ""
+  },
+  "resources/views/sales/statement.blade.php": {
+    "mtime": 1794776064.2388904,
+    "seen": 1796942991.6512604,
+    "ast_hash": "e153c07bf05b7df0527f4af868c0b8dc",
+    "semantic_hash": ""
+  },
+  "resources/views/support-documents/edit.blade.php": {
+    "mtime": 1794280986.010237,
+    "seen": 1796942991.6512642,
+    "ast_hash": "a0c27a51bf792b44a8297682143f8a50",
+    "semantic_hash": ""
+  },
+  "resources/views/support-documents/index.blade.php": {
+    "mtime": 1794628971.490937,
+    "seen": 1796942991.651268,
+    "ast_hash": "932836566b990f767221220fed70262a",
+    "semantic_hash": ""
+  },
+  "resources/views/support-documents/show.blade.php": {
+    "mtime": 1794628971.2855368,
+    "seen": 1796942991.651285,
+    "ast_hash": "d979d91a812e65b69adc95b5331b19b6",
+    "semantic_hash": ""
+  },
+  "resources/views/support-documents/statement.blade.php": {
+    "mtime": 1794776065.3456914,
+    "seen": 1796942991.6512887,
+    "ast_hash": "f1b521b5dfb2f03e951b5dc84efd9aa9",
+    "semantic_hash": ""
+  },
+  "resources/views/tax-drafts/index.blade.php": {
+    "mtime": 1791611100.5706189,
+    "seen": 1796942991.6512926,
+    "ast_hash": "cca3c0494f46a5b29d54ec1336d898c0",
+    "semantic_hash": ""
+  },
+  "resources/views/tax-drafts/show.blade.php": {
+    "mtime": 1791611133.7601383,
+    "seen": 1796942991.6512966,
+    "ast_hash": "f26f6ef45c30442f719792b1528b566e",
+    "semantic_hash": ""
+  },
+  "resources/views/third-parties/index.blade.php": {
+    "mtime": 1795408818.4525805,
+    "seen": 1796942991.6513002,
+    "ast_hash": "6b6af7ed142fc0a36be8f60af002ab6c",
+    "semantic_hash": ""
+  },
+  "resources/views/third-parties/show.blade.php": {
+    "mtime": 1794459858.473379,
+    "seen": 1796942991.6513038,
+    "ast_hash": "6c63133fa8aeff416377ab0d4e3da997",
+    "semantic_hash": ""
+  },
+  "resources/views/welcome.blade.php": {
+    "mtime": 1791436043.2854707,
+    "seen": 1796942991.6513233,
+    "ast_hash": "931910c7dfb5718fa385013c13a2d87b",
+    "semantic_hash": ""
+  },
+  "routes/auth.php": {
+    "mtime": 1793425042.7677689,
+    "seen": 1796942991.651349,
+    "ast_hash": "4e9c60d0142fdc0733ce93659647c29f",
+    "semantic_hash": ""
+  },
+  "routes/console.php": {
+    "mtime": 1791433052.3346505,
+    "seen": 1796942991.6513557,
+    "ast_hash": "3c6ce2e6d16444282b24a9aa63885563",
+    "semantic_hash": ""
+  },
+  "routes/web.php": {
+    "mtime": 1796084404.2440457,
+    "seen": 1796942991.6513605,
+    "ast_hash": "8d1e6c892c86a7af16ef684193c431b9",
+    "semantic_hash": ""
+  },
+  "tailwind.config.js": {
+    "mtime": 1791436043.3230486,
+    "seen": 1796942991.651365,
+    "ast_hash": "dd4bf1ba753a8d6ff773105a67189a13",
+    "semantic_hash": ""
+  },
+  "tests/Feature/AccountingVoucherControllerTest.php": {
+    "mtime": 1795408818.6042757,
+    "seen": 1796942991.6513698,
+    "ast_hash": "501a04fb6642157ffda820db18c012e7",
+    "semantic_hash": ""
+  },
+  "tests/Feature/AdminControllerTest.php": {
+    "mtime": 1795408818.4515872,
+    "seen": 1796942991.651374,
+    "ast_hash": "01690eb4316cdc3c9c64a0912f10e42e",
+    "semantic_hash": ""
+  },
+  "tests/Feature/Auth/AuthenticationTest.php": {
+    "mtime": 1794154053.0163543,
+    "seen": 1796942991.6513782,
+    "ast_hash": "81452b73ee387e1f2c13e1cebe27d81b",
+    "semantic_hash": ""
+  },
+  "tests/Feature/Auth/EmailVerificationTest.php": {
+    "mtime": 1791436043.346889,
+    "seen": 1796942991.6513827,
+    "ast_hash": "e915962621a2ef317d25e617e3a51282",
+    "semantic_hash": ""
+  },
+  "tests/Feature/Auth/PasswordConfirmationTest.php": {
+    "mtime": 1791436043.349869,
+    "seen": 1796942991.651387,
+    "ast_hash": "09d4aff025e225f393864cfad9401b1a",
+    "semantic_hash": ""
+  },
+  "tests/Feature/Auth/PasswordResetTest.php": {
+    "mtime": 1791436043.3558285,
+    "seen": 1796942991.651391,
+    "ast_hash": "095a86f1a541cae609d0696adda02d51",
+    "semantic_hash": ""
+  },
+  "tests/Feature/Auth/PasswordUpdateTest.php": {
+    "mtime": 1791436043.3680553,
+    "seen": 1796942991.6513946,
+    "ast_hash": "26ae197fdda088a1dfe448d3a79f81cf",
+    "semantic_hash": ""
+  },
+  "tests/Feature/Auth/RegistrationTest.php": {
+    "mtime": 1795408818.6022892,
+    "seen": 1796942991.6513987,
+    "ast_hash": "7550156be4f8d397f8e3a16e31c8f3e3",
+    "semantic_hash": ""
+  },
+  "tests/Feature/BankReconciliationTest.php": {
+    "mtime": 1796081835.5350785,
+    "seen": 1796942991.6514027,
+    "ast_hash": "7b6be7593c0c52d1867521916d72cb70",
+    "semantic_hash": ""
+  },
+  "tests/Feature/BulkOperationControllerTest.php": {
+    "mtime": 1791607942.2928681,
+    "seen": 1796942991.6514065,
+    "ast_hash": "fc2c752dc55a0bfed94d0701ad2a0fe1",
+    "semantic_hash": ""
+  },
+  "tests/Feature/CashRegisterControllerTest.php": {
+    "mtime": 1794778106.1028433,
+    "seen": 1796942991.6514106,
+    "ast_hash": "f4cac218f40c20fd06c59037247989cc",
+    "semantic_hash": ""
+  },
+  "tests/Feature/ChartOfAccountControllerTest.php": {
+    "mtime": 1791436043.3819647,
+    "seen": 1796942991.6514146,
+    "ast_hash": "a45700113f3cc0704de6b85e65b4e022",
+    "semantic_hash": ""
+  },
+  "tests/Feature/CommercialDocumentControllerTest.php": {
+    "mtime": 1796084404.1025178,
+    "seen": 1796942991.6514187,
+    "ast_hash": "379fd3fa79983152c0ed47d9a1b8f31d",
+    "semantic_hash": ""
+  },
+  "tests/Feature/CostControllerTest.php": {
+    "mtime": 1793924766.2732036,
+    "seen": 1796942991.6514227,
+    "ast_hash": "799e8a8239784a992c09da250e7730ce",
+    "semantic_hash": ""
+  },
+  "tests/Feature/CurrencyControllerTest.php": {
+    "mtime": 1791501176.2511835,
+    "seen": 1796942991.6514268,
+    "ast_hash": "6b8f923a380af0438dd8ae6caac67be5",
+    "semantic_hash": ""
+  },
+  "tests/Feature/DashboardTest.php": {
+    "mtime": 1794177173.3333454,
+    "seen": 1796942991.6514306,
+    "ast_hash": "4ddb52753c439b221ff89f2d73d8e646",
+    "semantic_hash": ""
+  },
+  "tests/Feature/DocumentLookupControllerTest.php": {
+    "mtime": 1791524074.9246688,
+    "seen": 1796942991.6514344,
+    "ast_hash": "e6114189a05f421b7c71ea5d438b43c1",
+    "semantic_hash": ""
+  },
+  "tests/Feature/ExampleTest.php": {
+    "mtime": 1791436044.612254,
+    "seen": 1796942991.6514385,
+    "ast_hash": "80cc8ee5c612e03b4ebc28988c5117ed",
+    "semantic_hash": ""
+  },
+  "tests/Feature/FinancialDashboardControllerTest.php": {
+    "mtime": 1793425042.8771086,
+    "seen": 1796942991.6514428,
+    "ast_hash": "b5b3769971d38464f0de2e3a69dc85c8",
+    "semantic_hash": ""
+  },
+  "tests/Feature/FinancialStatementsReportTest.php": {
+    "mtime": 1795222508.3594835,
+    "seen": 1796942991.6514468,
+    "ast_hash": "607f039bce451009969926433fc1b684",
+    "semantic_hash": ""
+  },
+  "tests/Feature/ItemControllerTest.php": {
+    "mtime": 1794115748.7360368,
+    "seen": 1796942991.651451,
+    "ast_hash": "aff8d96269bfdc87e65a9a5e729e06d7",
+    "semantic_hash": ""
+  },
+  "tests/Feature/LogisticsControllerTest.php": {
+    "mtime": 1796081497.4492843,
+    "seen": 1796942991.6514547,
+    "ast_hash": "ebabcba67d63f079153ef0a3b1023580",
+    "semantic_hash": ""
+  },
+  "tests/Feature/NumberingResolutionTest.php": {
+    "mtime": 1791436044.6211944,
+    "seen": 1796942991.6514585,
+    "ast_hash": "671c01456179bc7891c8f718f0c18919",
+    "semantic_hash": ""
+  },
+  "tests/Feature/OpeningBalanceInvoiceControllerTest.php": {
+    "mtime": 1793760596.4749217,
+    "seen": 1796942991.6514623,
+    "ast_hash": "b0031a7b8216ded6d6c4dc3b0f5759b3",
+    "semantic_hash": ""
+  },
+  "tests/Feature/PaymentControllerTest.php": {
+    "mtime": 1794529283.5590262,
+    "seen": 1796942991.651466,
+    "ast_hash": "a652c752b84e979f47c3c9ace4b8fbff",
+    "semantic_hash": ""
+  },
+  "tests/Feature/PayrollControllerTest.php": {
+    "mtime": 1795408818.4525805,
+    "seen": 1796942991.6514702,
+    "ast_hash": "648bc4dcce09f6d701dd655c6c4ae750",
+    "semantic_hash": ""
+  },
+  "tests/Feature/PeriodClosingControllerTest.php": {
+    "mtime": 1793925128.3571424,
+    "seen": 1796942991.651474,
+    "ast_hash": "3795285ec021819151c73dab6912085d",
+    "semantic_hash": ""
+  },
+  "tests/Feature/PosControllerTest.php": {
+    "mtime": 1794024525.0144973,
+    "seen": 1796942991.6514778,
+    "ast_hash": "ca0db4cca67a588aa15f67c565fcb98b",
+    "semantic_hash": ""
+  },
+  "tests/Feature/ProfileTest.php": {
+    "mtime": 1791436044.627154,
+    "seen": 1796942991.6514814,
+    "ast_hash": "198cba3e6561abe548cc34787a312e44",
+    "semantic_hash": ""
+  },
+  "tests/Feature/PurchaseControllerTest.php": {
+    "mtime": 1795408818.6072547,
+    "seen": 1796942991.6514852,
+    "ast_hash": "893039a77085f0433dda9c148b971845",
+    "semantic_hash": ""
+  },
+  "tests/Feature/RegulationControllerTest.php": {
+    "mtime": 1791436044.6301339,
+    "seen": 1796942991.651489,
+    "ast_hash": "daad2e1fd3e4a2a5981b9498880033c0",
+    "semantic_hash": ""
+  },
+  "tests/Feature/ReportControllerTest.php": {
+    "mtime": 1795408819.0592656,
+    "seen": 1796942991.651493,
+    "ast_hash": "ca3f965fd30fec88e05df95e5a5bb16d",
+    "semantic_hash": ""
+  },
+  "tests/Feature/RoleAuthorizationTest.php": {
+    "mtime": 1791436044.6380808,
+    "seen": 1796942991.6514966,
+    "ast_hash": "e47ded95af18ff53280ec9fe0b56c43b",
+    "semantic_hash": ""
+  },
+  "tests/Feature/SaleControllerTest.php": {
+    "mtime": 1794760988.735053,
+    "seen": 1796942991.6515,
+    "ast_hash": "aa7ed48d02cd2fb9e6c483ff94f482b9",
+    "semantic_hash": ""
+  },
+  "tests/Feature/SupportDocumentControllerTest.php": {
+    "mtime": 1794629574.8020303,
+    "seen": 1796942991.6515038,
+    "ast_hash": "f9472f9aa7efc16efbe2992e0e5b9cb6",
+    "semantic_hash": ""
+  },
+  "tests/Feature/TaxDraftControllerTest.php": {
+    "mtime": 1791611821.990116,
+    "seen": 1796942991.6515076,
+    "ast_hash": "bcbd714bd84a3cf41bc98a739122b15e",
+    "semantic_hash": ""
+  },
+  "tests/Feature/ThirdPartyControllerTest.php": {
+    "mtime": 1794523881.310071,
+    "seen": 1796942991.6515112,
+    "ast_hash": "6f8561276f60937dbe671847a88588c9",
+    "semantic_hash": ""
+  },
+  "tests/TestCase.php": {
+    "mtime": 1791433052.352151,
+    "seen": 1796942991.6515155,
+    "ast_hash": "7e567dc27e68d5b57bae16af07f68907",
+    "semantic_hash": ""
+  },
+  "tests/Unit/ExampleTest.php": {
+    "mtime": 1791433052.352151,
+    "seen": 1796942991.651519,
+    "ast_hash": "3f679e9508c834f0ad95943455fcd836",
+    "semantic_hash": ""
+  },
+  "vite.config.js": {
+    "mtime": 1791436044.7756407,
+    "seen": 1796942991.6515229,
+    "ast_hash": "804b9fdf6105c34a0a14bed82a9d6026",
+    "semantic_hash": ""
+  },
+  ".claude/skills/deploying-to-cloud/SKILL.md": {
+    "mtime": 1793323646.3827715,
+    "seen": 1796942991.651527,
+    "ast_hash": "b062652acaac0f16fee14b75dd3a8256",
+    "semantic_hash": ""
+  },
+  ".claude/skills/deploying-to-cloud/reference/checklists.md": {
+    "mtime": 1793321959.3936076,
+    "seen": 1796942991.6515305,
+    "ast_hash": "54a1af2e1cf30ea952c13230394d2934",
+    "semantic_hash": ""
+  },
+  ".claude/skills/infer-conventions/SKILL.md": {
+    "mtime": 1793323646.3857515,
+    "seen": 1796942991.6515346,
+    "ast_hash": "48d3750d99b1f6cec54a9730c75b38d5",
+    "semantic_hash": ""
+  },
+  ".claude/skills/infer-conventions/references/checklist.md": {
+    "mtime": 1793323646.3948622,
+    "seen": 1796942991.6515386,
+    "ast_hash": "efd4ebfcc66ccbfdd9a6fb5367ea7dc5",
+    "semantic_hash": ""
+  },
+  ".claude/skills/laravel-best-practices/SKILL.md": {
+    "mtime": 1793321960.9196281,
+    "seen": 1796942991.651543,
+    "ast_hash": "facaad34ca71f6f9bd7818e2ebf281ed",
+    "semantic_hash": ""
+  },
+  ".claude/skills/laravel-best-practices/rules/advanced-queries.md": {
+    "mtime": 1793321959.8241858,
+    "seen": 1796942991.6515467,
+    "ast_hash": "828e2a0e4bb10ef36bed4ec4aec03519",
+    "semantic_hash": ""
+  },
+  ".claude/skills/laravel-best-practices/rules/architecture.md": {
+    "mtime": 1793323646.399829,
+    "seen": 1796942991.6515505,
+    "ast_hash": "77e9221159f77a3a9f2021285ec350ca",
+    "semantic_hash": ""
+  },
+  ".claude/skills/laravel-best-practices/rules/blade-views.md": {
+    "mtime": 1793321959.8610094,
+    "seen": 1796942991.651554,
+    "ast_hash": "b6a9841dcd5337948ca51d40a3c9d8bd",
+    "semantic_hash": ""
+  },
+  ".claude/skills/laravel-best-practices/rules/caching.md": {
+    "mtime": 1793321959.8610094,
+    "seen": 1796942991.651558,
+    "ast_hash": "76bb5c2a51844680534506af5e8737d8",
+    "semantic_hash": ""
+  },
+  ".claude/skills/laravel-best-practices/rules/collections.md": {
+    "mtime": 1793321959.8740258,
+    "seen": 1796942991.6515615,
+    "ast_hash": "1f7aec8f30542b0b6e667a3b4a8666a9",
+    "semantic_hash": ""
+  },
+  ".claude/skills/laravel-best-practices/rules/config.md": {
+    "mtime": 1793321959.8840554,
+    "seen": 1796942991.651565,
+    "ast_hash": "f044bca7e23680a8513885da9a6d73bf",
+    "semantic_hash": ""
+  },
+  ".claude/skills/laravel-best-practices/rules/db-performance.md": {
+    "mtime": 1793321959.8925421,
+    "seen": 1796942991.651569,
+    "ast_hash": "63b5160e60a74ddd56e84a13996b2218",
+    "semantic_hash": ""
+  },
+  ".claude/skills/laravel-best-practices/rules/eloquent.md": {
+    "mtime": 1793321959.8936014,
+    "seen": 1796942991.6515725,
+    "ast_hash": "bd894089f77c7413a7b4882cc5290bd4",
+    "semantic_hash": ""
+  },
+  ".claude/skills/laravel-best-practices/rules/error-handling.md": {
+    "mtime": 1793321959.8936014,
+    "seen": 1796942991.6515763,
+    "ast_hash": "6b6ac1b84e7eaa6114c8cf84d877a75f",
+    "semantic_hash": ""
+  },
+  ".claude/skills/laravel-best-practices/rules/events-notifications.md": {
+    "mtime": 1793321959.9100685,
+    "seen": 1796942991.65158,
+    "ast_hash": "00ad097cd2e9f524bf63c8a69a693b67",
+    "semantic_hash": ""
+  },
+  ".claude/skills/laravel-best-practices/rules/http-client.md": {
+    "mtime": 1793321959.9152806,
+    "seen": 1796942991.6515837,
+    "ast_hash": "5e5f4ee902ce35010fb203fe4731c685",
+    "semantic_hash": ""
+  },
+  ".claude/skills/laravel-best-practices/rules/mail.md": {
+    "mtime": 1793321959.9250317,
+    "seen": 1796942991.6515872,
+    "ast_hash": "737748d709446fe01299157812370937",
+    "semantic_hash": ""
+  },
+  ".claude/skills/laravel-best-practices/rules/migrations.md": {
+    "mtime": 1793321960.5174527,
+    "seen": 1796942991.6515915,
+    "ast_hash": "371f145e3a4dad420fd6c50c28fc90ff",
+    "semantic_hash": ""
+  },
+  ".claude/skills/laravel-best-practices/rules/queue-jobs.md": {
+    "mtime": 1793321960.525865,
+    "seen": 1796942991.6515946,
+    "ast_hash": "0e785c5767bb0e21eef7e16623bfd13c",
+    "semantic_hash": ""
+  },
+  ".claude/skills/laravel-best-practices/rules/routing.md": {
+    "mtime": 1793321960.525865,
+    "seen": 1796942991.6515987,
+    "ast_hash": "6d474169fb509df69ac8afe540647ac4",
+    "semantic_hash": ""
+  },
+  ".claude/skills/laravel-best-practices/rules/scheduling.md": {
+    "mtime": 1793321960.525865,
+    "seen": 1796942991.6516023,
+    "ast_hash": "3e6fccf7e988edbcf164268d19b64266",
+    "semantic_hash": ""
+  },
+  ".claude/skills/laravel-best-practices/rules/security.md": {
+    "mtime": 1793321960.551346,
+    "seen": 1796942991.6516063,
+    "ast_hash": "ab058effac7e2a23e085e2459849800b",
+    "semantic_hash": ""
+  },
+  ".claude/skills/laravel-best-practices/rules/style.md": {
+    "mtime": 1793321960.559242,
+    "seen": 1796942991.6516101,
+    "ast_hash": "7cbf5becc35586f8d90b0e1a524ac5aa",
+    "semantic_hash": ""
+  },
+  ".claude/skills/laravel-best-practices/rules/validation.md": {
+    "mtime": 1793321960.559242,
+    "seen": 1796942991.6516137,
+    "ast_hash": "7f226f5597fe24b57c12c3c1fd40f88c",
+    "semantic_hash": ""
+  },
+  ".claude/skills/tailwindcss-development/SKILL.md": {
+    "mtime": 1793321961.488662,
+    "seen": 1796942991.6516173,
+    "ast_hash": "4a5b30840f41ad577f4f6ef56b89f427",
+    "semantic_hash": ""
+  },
+  ".claude/skills/testing-best-practices/SKILL.md": {
+    "mtime": 1793323646.4037988,
+    "seen": 1796942991.651621,
+    "ast_hash": "bdd32b0deb861e8c6ca6a7fd2cd8e861",
+    "semantic_hash": ""
+  },
+  ".claude/skills/testing-best-practices/rules/assertions.md": {
+    "mtime": 1793323646.4127393,
+    "seen": 1796942991.651625,
+    "ast_hash": "df47b7220a2fab240c5d8b088ca02141",
+    "semantic_hash": ""
+  },
+  ".claude/skills/testing-best-practices/rules/endpoint-tests.md": {
+    "mtime": 1793321960.9944463,
+    "seen": 1796942991.651629,
+    "ast_hash": "ee4ff86a95e4bafb26b15911a81b1a50",
+    "semantic_hash": ""
+  },
+  ".claude/skills/testing-best-practices/rules/finding-features.md": {
+    "mtime": 1793321961.3839421,
+    "seen": 1796942991.6516328,
+    "ast_hash": "6ecf3cc96fc90eeff858b1f2295ad3f4",
+    "semantic_hash": ""
+  },
+  ".claude/skills/testing-best-practices/rules/isolation.md": {
+    "mtime": 1793321961.3943994,
+    "seen": 1796942991.6516368,
+    "ast_hash": "feba049ff2ef2ab43af2d23e226bbf33",
+    "semantic_hash": ""
+  },
+  ".claude/skills/testing-best-practices/rules/naming.md": {
+    "mtime": 1793321961.3943994,
+    "seen": 1796942991.6516404,
+    "ast_hash": "d7ec61dfc078f9c815fe511e7bb8c11c",
+    "semantic_hash": ""
+  },
+  ".claude/skills/testing-best-practices/rules/performance.md": {
+    "mtime": 1793323646.4147263,
+    "seen": 1796942991.651644,
+    "ast_hash": "9fb661575bc3253b113874e69f310930",
+    "semantic_hash": ""
+  },
+  ".claude/skills/testing-best-practices/rules/review.md": {
+    "mtime": 1793321961.4278536,
+    "seen": 1796942991.6516476,
+    "ast_hash": "a09aef8c319586bc8592d1f5b1cb92ea",
+    "semantic_hash": ""
+  },
+  ".claude/skills/testing-best-practices/rules/security.md": {
+    "mtime": 1793321961.4510944,
+    "seen": 1796942991.6516514,
+    "ast_hash": "993d39e4411c0c1ba5c0802a2edbd33f",
+    "semantic_hash": ""
+  },
+  ".claude/skills/testing-best-practices/rules/test-data.md": {
+    "mtime": 1793321961.4622722,
+    "seen": 1796942991.6516554,
+    "ast_hash": "edea9b226693e250cbc97f3e09ea455d",
+    "semantic_hash": ""
+  },
+  ".github/copilot-instructions.md": {
+    "mtime": 1796255181.517072,
+    "seen": 1796942991.651659,
+    "ast_hash": "ec2dc0dc7bef63488889f34de2f5584d",
+    "semantic_hash": ""
+  },
+  "AGENTS.md": {
+    "mtime": 1791436032.4203184,
+    "seen": 1796942991.651663,
+    "ast_hash": "6a02ff5c28f2b49ca4b3daaf8e1d1f91",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1793323646.416712,
+    "seen": 1796942991.6516666,
+    "ast_hash": "4b049823bd463671a9cbbe6d0fd9a302",
+    "semantic_hash": ""
+  },
+  "README.md": {
+    "mtime": 1791436032.4253514,
+    "seen": 1796942991.6516707,
+    "ast_hash": "d2661a31fed7f254f5b7d3b6fe19330a",
+    "semantic_hash": ""
+  },
+  "my-financial-reports-app/README.md": {
+    "mtime": 1791436037.1132722,
+    "seen": 1796942991.6516745,
+    "ast_hash": "e037f3241f5529e34437b549711677e6",
+    "semantic_hash": ""
+  },
+  "public/robots.txt": {
+    "mtime": 1791433052.315343,
+    "seen": 1796942991.6516786,
+    "ast_hash": "b6216d61c03e6ce0c9aea6ca7808f7ca",
+    "semantic_hash": ""
+  },
+  "package-lock.json": {
+    "mtime": 1791436038.4502137,
+    "seen": 1796942991.6516824,
+    "ast_hash": "3b49a74f90c4b889609d7c8ab479afb6",
+    "semantic_hash": ""
+  }
+}

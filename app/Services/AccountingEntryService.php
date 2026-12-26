@@ -16,6 +16,70 @@ use Illuminate\Validation\ValidationException;
 class AccountingEntryService
 {
     /**
+     * Resuelve el ID de una cuenta PUC que permita contabilizar directamente. Primero intenta
+     * el código exacto; si ese código existe pero es una cuenta resumen (no auxiliar, por ejemplo
+     * tras importar el PUC oficial completo), busca la cuenta auxiliar activa más específica bajo
+     * ese mismo código (ej. 143501 bajo 1435).
+     */
+    private function resolvePostingAccountId(string $code): ?int
+    {
+        $exact = ChartOfAccount::query()
+            ->where('code', $code)
+            ->where('active', true)
+            ->where('allows_posting', true)
+            ->value('id');
+
+        if ($exact) {
+            return $exact;
+        }
+
+        return ChartOfAccount::query()
+            ->where('code', 'like', $code.'%')
+            ->where('active', true)
+            ->where('allows_posting', true)
+            ->orderBy('code')
+            ->value('id');
+    }
+
+    /**
+     * Resuelve (y crea automáticamente si no existe) la subcuenta auxiliar de retención bajo
+     * $rootCode correspondiente a la tarifa exacta aplicada, para que cada porcentaje de
+     * retención en ventas (1355) quede separado en su propia cuenta auxiliar y no se mezclen
+     * distintos porcentajes en una sola cuenta genérica.
+     */
+    private function resolveRetentionAccountId(string $rootCode, float $rate): ?int
+    {
+        $suffix = str_pad((string) round($rate * 1000), 3, '0', STR_PAD_LEFT);
+        $code = $rootCode.$suffix;
+
+        $existing = ChartOfAccount::query()->where('code', $code)->where('active', true)->value('id');
+        if ($existing) {
+            return $existing;
+        }
+
+        $root = ChartOfAccount::query()->where('code', $rootCode)->first();
+        if (! $root) {
+            // No existe la cuenta raíz: caemos al resolutor genérico para no bloquear la causación.
+            return $this->resolvePostingAccountId($rootCode);
+        }
+
+        $percentageLabel = rtrim(rtrim(number_format($rate * 100, 2), '0'), '.');
+
+        return ChartOfAccount::create([
+            'company_id' => $root->company_id,
+            'parent_id' => $root->id,
+            'code' => $code,
+            'name' => 'Retención en ventas '.$percentageLabel.'%',
+            'class' => $root->class,
+            'nature' => $root->nature,
+            'account_type' => $root->account_type,
+            'allows_posting' => true,
+            'has_due_date' => $root->has_due_date,
+            'active' => true,
+        ])->id;
+    }
+
+    /**
      * Causa automáticamente una compra. Devuelve el comprobante generado, o null junto con
      * un motivo legible (vía $skipReason) cuando falta alguna cuenta PUC o forma de pago.
      */
@@ -40,7 +104,7 @@ class AccountingEntryService
         foreach ($purchase->details as $detail) {
             $debitAccountId = match ($detail->purchase_line_type ?? 'producto') {
                 'gasto', 'activo_fijo' => $detail->chart_of_account_id,
-                default => ChartOfAccount::query()->where('code', '1435')->value('id'),
+                default => $detail->item?->inventory_account_id ?? $this->resolvePostingAccountId('1435'),
             };
 
             if (! $debitAccountId) {
@@ -58,7 +122,7 @@ class AccountingEntryService
         }
 
         if ((float) $purchase->iva_total > 0) {
-            $ivaAccountId = ChartOfAccount::query()->where('code', '2408')->value('id');
+            $ivaAccountId = $this->resolvePostingAccountId('2408');
             if (! $ivaAccountId) {
                 $skipReason = 'Falta la cuenta PUC 2408 (Impuesto sobre las ventas por pagar) para contabilizar el IVA descontable.';
 
@@ -69,7 +133,7 @@ class AccountingEntryService
 
         $creditTotal = (float) $purchase->total_pagar;
         if ((float) $purchase->retefuente > 0) {
-            $retentionAccountId = ChartOfAccount::query()->where('code', '2365')->value('id');
+            $retentionAccountId = $this->resolvePostingAccountId('2365');
             if (! $retentionAccountId) {
                 $skipReason = 'Falta la cuenta PUC 2365 (Retención en la fuente) para contabilizar la retención calculada en esta compra.';
 
@@ -99,34 +163,59 @@ class AccountingEntryService
      */
     public function postSale(Sale $sale, ?string &$skipReason = null): ?AccountingVoucher
     {
-        $receivableAccountId = ChartOfAccount::query()->where('code', '1305')->value('id');
+        $sale->loadMissing('details.item');
+
+        $receivableAccountId = $this->resolvePostingAccountId('1305');
         if (! $receivableAccountId) {
             $skipReason = 'Falta la cuenta PUC 1305 (Clientes) para contabilizar la venta.';
 
             return null;
         }
 
-        $incomeAccountId = ChartOfAccount::query()->where('code', '4135')->value('id');
-        if (! $incomeAccountId) {
-            $skipReason = 'Falta la cuenta PUC 4135 (Ingresos por ventas) para contabilizar la venta.';
-
-            return null;
-        }
+        $defaultIncomeAccountId = $this->resolvePostingAccountId('4135');
 
         $lines = collect([[
             'chart_of_account_id' => $receivableAccountId,
             'detail' => 'Clientes '.$sale->customer_name,
             'debit' => (float) $sale->total,
             'credit' => 0,
-        ], [
-            'chart_of_account_id' => $incomeAccountId,
-            'detail' => 'Ingreso por venta',
-            'debit' => 0,
-            'credit' => round((float) $sale->subtotal - (float) $sale->discount_total, 2),
         ]]);
 
+        // Agrupamos el ingreso por la cuenta PUC de cada producto/servicio vendido (si está
+        // configurada); los que no tengan una cuenta propia caen en la cuenta de ingresos por
+        // defecto (4135). Así la contabilización refleja todas las cuentas de ingreso reales.
+        $incomeGroups = $sale->details->isNotEmpty()
+            ? $sale->details->groupBy(fn ($detail) => $detail->item?->income_account_id ?: 'default')
+            : collect(['default' => collect()]);
+
+        foreach ($incomeGroups as $accountKey => $details) {
+            $incomeAccountId = $accountKey !== 'default' ? (int) $accountKey : $defaultIncomeAccountId;
+
+            if (! $incomeAccountId) {
+                $skipReason = 'Falta la cuenta PUC 4135 (Ingresos por ventas) para contabilizar la venta.';
+
+                return null;
+            }
+
+            $groupTotal = $details->isNotEmpty()
+                ? round((float) $details->sum('line_total'), 2)
+                : round((float) $sale->subtotal - (float) $sale->discount_total, 2);
+
+            if ($groupTotal <= 0) {
+                continue;
+            }
+
+            $accountName = $accountKey !== 'default' ? $details->first()->item?->incomeAccount?->name : null;
+            $lines->push([
+                'chart_of_account_id' => $incomeAccountId,
+                'detail' => $accountName ? 'Ingreso por venta - '.$accountName : 'Ingreso por venta',
+                'debit' => 0,
+                'credit' => $groupTotal,
+            ]);
+        }
+
         if ((float) $sale->iva_total > 0) {
-            $ivaAccountId = ChartOfAccount::query()->where('code', '2408')->value('id');
+            $ivaAccountId = $this->resolvePostingAccountId('2408');
             if (! $ivaAccountId) {
                 $skipReason = 'Falta la cuenta PUC 2408 (Impuesto sobre las ventas por pagar) para contabilizar el IVA generado.';
 
@@ -136,13 +225,19 @@ class AccountingEntryService
         }
 
         if ((float) $sale->retention_total > 0) {
-            $retentionAccountId = ChartOfAccount::query()->where('code', '1355')->value('id');
+            $rate = (float) (config('colombia_withholdings.sales_concepts.'.$sale->withholding_concept.'.rate')
+                ?? config('colombia_withholdings.concepts.'.$sale->withholding_concept.'.rate')
+                ?? 0);
+            $retentionAccountId = $rate > 0
+                ? $this->resolveRetentionAccountId('1355', $rate)
+                : $this->resolvePostingAccountId('1355');
             if (! $retentionAccountId) {
                 $skipReason = 'Falta la cuenta PUC 1355 (Anticipo de impuestos y contribuciones) para contabilizar la retención que te practicó el cliente.';
 
                 return null;
             }
-            $lines->push(['chart_of_account_id' => $retentionAccountId, 'detail' => 'Retención en la fuente practicada por el cliente', 'debit' => (float) $sale->retention_total, 'credit' => 0]);
+            $percentageLabel = $rate > 0 ? ' ('.rtrim(rtrim(number_format($rate * 100, 2), '0'), '.').'%)' : '';
+            $lines->push(['chart_of_account_id' => $retentionAccountId, 'detail' => 'Retención en la fuente practicada por el cliente'.$percentageLabel, 'debit' => (float) $sale->retention_total, 'credit' => 0]);
         }
 
         $voucher = $this->post([
@@ -166,14 +261,14 @@ class AccountingEntryService
     {
         $document->loadMissing('supplier');
 
-        $expenseAccountId = ChartOfAccount::query()->where('code', '5195')->value('id');
+        $expenseAccountId = $this->resolvePostingAccountId('5195');
         if (! $expenseAccountId) {
             $skipReason = 'Falta la cuenta PUC 5195 (Gastos diversos) para contabilizar el documento soporte.';
 
             return null;
         }
 
-        $payableAccountId = ChartOfAccount::query()->where('code', '2205')->value('id');
+        $payableAccountId = $this->resolvePostingAccountId('2205');
         if (! $payableAccountId) {
             $skipReason = 'Falta la cuenta PUC 2205 (Proveedores nacionales) para contabilizar el documento soporte.';
 
@@ -188,7 +283,7 @@ class AccountingEntryService
         ]]);
 
         if ((float) $document->retention_total > 0) {
-            $retentionAccountId = ChartOfAccount::query()->where('code', '2365')->value('id');
+            $retentionAccountId = $this->resolvePostingAccountId('2365');
             if (! $retentionAccountId) {
                 $skipReason = 'Falta la cuenta PUC 2365 (Retención en la fuente) para contabilizar la retención calculada en este documento soporte.';
 
@@ -246,7 +341,7 @@ class AccountingEntryService
             'net_pay_payable' => 'Salarios por pagar',
         ];
         foreach ($codes as $key => $code) {
-            $accountId = ChartOfAccount::query()->where('code', $code)->value('id');
+            $accountId = $this->resolvePostingAccountId($code);
             if (! $accountId) {
                 $skipReason = "Falta la cuenta PUC {$code} ({$labels[$key]}) para contabilizar la nómina.";
 

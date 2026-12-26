@@ -16,9 +16,6 @@
     @if (session('success'))
         <div class="mt-4 rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{{ session('success') }}</div>
     @endif
-    @if (session('error'))
-        <div role="alert" class="mt-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700">{{ session('error') }}</div>
-    @endif
 
     <div class="mt-6 flex flex-wrap gap-2">
         @foreach ($families as $key => $configuration)
@@ -47,9 +44,9 @@
                     @forelse ($documents as $document)
                         @php
                             $consecutive = $document->consecutive ?? $document->invoice_number ?? $document->id;
-                            $party = $document->third_party_name ?? $document->customer_name ?? $document->provider ?? ($document->supplier->name ?? '');
-                            $date = $document->document_date ?? $document->sale_date ?? $document->purchase_date ?? null;
-                            $total = $document->total ?? $document->total_pagar ?? 0;
+                            $party = $document->third_party_name ?? $document->customer_name ?? $document->provider ?? $document->third_party ?? ($document->supplier->name ?? '');
+                            $date = $document->document_date ?? $document->sale_date ?? $document->purchase_date ?? $document->voucher_date ?? null;
+                            $total = $document->total ?? $document->total_pagar ?? $document->total_debit ?? 0;
                         @endphp
                         <tr>
                             <td class="p-3"><input type="checkbox" class="doc-check" name="ids[]" value="{{ $document->id }}"></td>
@@ -65,24 +62,15 @@
             </table>
         </div>
 
-        <div class="mt-4 flex flex-wrap gap-3">
-            <button type="button" onclick="selectAllAndSubmit('{{ route('bulk-operations.print') }}', '_blank')" class="rounded-md border border-gray-800 px-4 py-2 text-sm font-semibold text-gray-800">Imprimir todos</button>
+        <div class="mt-4 flex gap-3">
             <button type="button" onclick="submitBulk('{{ route('bulk-operations.print') }}', '_blank')" class="rounded-md bg-gray-800 px-4 py-2 text-sm font-semibold text-white">Imprimir seleccionados</button>
             <button type="button" onclick="submitBulk('{{ route('bulk-operations.download') }}')" class="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white">Descargar ZIP</button>
             <button type="button" onclick="submitBulk('{{ route('bulk-operations.email') }}')" class="rounded-md bg-amber-600 px-4 py-2 text-sm font-semibold text-white">Enviar por correo</button>
-            @if ($supportsDian)
-                <button type="button" onclick="if (confirm('¿Enviar los documentos seleccionados a la DIAN? Los ya enviados o internos se omiten.')) submitBulk('{{ route('bulk-operations.dian') }}')" class="rounded-md bg-indigo-700 px-4 py-2 text-sm font-semibold text-white">Enviar a la DIAN</button>
-            @endif
         </div>
     </form>
 </div>
 
 <script>
-    function selectAllAndSubmit(action, target) {
-        document.querySelectorAll('.doc-check').forEach(c => c.checked = true);
-        submitBulk(action, target);
-    }
-
     function submitBulk(action, target) {
         const form = document.getElementById('bulk-form');
         const ids = Array.from(document.querySelectorAll('.doc-check:checked')).map(c => c.value);

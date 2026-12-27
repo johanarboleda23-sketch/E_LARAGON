@@ -89,12 +89,95 @@
                         <div><p class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#d96b4c]">01 / Liquidación</p><h2 class="mt-1 text-xl font-black text-[#192522]">Calcular nómina</h2><p class="mt-1 text-xs text-[#71807a]">Revisa los valores antes de contabilizar o generar seguridad social.</p></div>
                         <span class="rounded-full bg-[#fff8df] px-3 py-1 text-xs font-bold text-[#8b6811]">Borrador de cálculo</span>
                     </div>
-                    <form method="POST" action="{{ route('payroll.calculate') }}" class="mt-6">
+                    <form method="POST" action="{{ route('payroll.calculate') }}" class="mt-6" id="payroll-liquidation-form">
                         @csrf
-                        <div class="grid gap-3 sm:grid-cols-2"><label class="text-xs font-bold text-[#52635b]">Periodo<input type="month" name="period" required value="{{ now()->format('Y-m') }}" class="mt-1 w-full rounded-lg border-[#cbd6cf] text-sm"></label><label class="text-xs font-bold text-[#52635b]">Fecha de pago<input type="date" name="payment_date" required value="{{ now()->toDateString() }}" class="mt-1 w-full rounded-lg border-[#cbd6cf] text-sm"></label></div>
-                        <div class="mt-6 overflow-x-auto rounded-xl border border-[#d7dfd8]"><table class="w-full text-left text-sm"><thead class="bg-[#192522] text-xs uppercase text-white"><tr><th class="p-3">Empleado</th><th class="p-3">Salario mensual</th></tr></thead><tbody class="divide-y divide-[#e6ede8]">@forelse($employees as $index => $employee)<tr><td class="p-3 font-semibold text-[#192522]">{{ $employee->name }}<input type="hidden" name="employees[{{ $index }}][third_party_id]" value="{{ $employee->id }}"></td><td class="p-3"><input name="employees[{{ $index }}][salary]" type="number" min="0" step="0.01" required class="w-full rounded-lg border-[#cbd6cf] text-sm"></td></tr>@empty<tr><td colspan="2" class="p-4 text-[#71807a]">Registra terceros con perfil Empleado primero.</td></tr>@endforelse</tbody></table></div>
-                        <button class="mt-5 rounded-lg bg-[#227c70] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#1b655c]">Calcular automáticamente</button>
+                        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                            <label class="text-xs font-bold text-[#52635b]">Periodo<input type="month" name="period" required value="{{ now()->format('Y-m') }}" class="mt-1 w-full rounded-lg border-[#cbd6cf] text-sm"></label>
+                            <label class="text-xs font-bold text-[#52635b]">Desde<input type="date" name="period_start" value="{{ now()->startOfMonth()->toDateString() }}" class="mt-1 w-full rounded-lg border-[#cbd6cf] text-sm"></label>
+                            <label class="text-xs font-bold text-[#52635b]">Hasta<input type="date" name="period_end" value="{{ now()->endOfMonth()->toDateString() }}" class="mt-1 w-full rounded-lg border-[#cbd6cf] text-sm"></label>
+                            <label class="text-xs font-bold text-[#52635b]">Fecha de pago<input type="date" name="payment_date" required value="{{ now()->toDateString() }}" class="mt-1 w-full rounded-lg border-[#cbd6cf] text-sm"></label>
+                        </div>
+                        <div class="mt-6 overflow-x-auto rounded-xl border border-[#d7dfd8]">
+                            <table class="w-full min-w-[920px] text-left text-sm">
+                                <thead class="bg-[#192522] text-xs uppercase text-white"><tr><th class="p-3">Empleado</th><th class="p-3">Salario mensual</th><th class="p-3">Días</th><th class="p-3">Conceptos devengados y deducciones</th><th class="p-3 text-right">Subtotal</th></tr></thead>
+                                <tbody class="divide-y divide-[#e6ede8]">
+                                    @forelse($employees as $index => $employee)
+                                        <tr class="payroll-employee" data-index="{{ $index }}">
+                                            <td class="p-3 align-top font-semibold text-[#192522]">{{ $employee->name }}<input type="hidden" name="employees[{{ $index }}][third_party_id]" value="{{ $employee->id }}"></td>
+                                            <td class="p-3 align-top"><input name="employees[{{ $index }}][salary]" type="number" min="0" step="0.01" required value="{{ $employee->contracts->first()?->salary ?: '' }}" class="payroll-salary w-32 rounded-lg border-[#cbd6cf] text-sm"></td>
+                                            <td class="p-3 align-top"><input name="employees[{{ $index }}][worked_days]" type="number" min="0" max="31" step="0.5" value="30" class="payroll-days w-20 rounded-lg border-[#cbd6cf] text-sm"></td>
+                                            <td class="p-3 align-top">
+                                                <div class="concept-list grid gap-2"></div>
+                                                <button type="button" class="add-payroll-concept mt-2 rounded-lg border border-[#cbd6cf] px-3 py-2 text-xs font-bold text-[#227c70]">+ Agregar concepto</button>
+                                            </td>
+                                            <td class="p-3 align-top text-right"><strong class="payroll-subtotal text-lg text-[#192522]">$0.00</strong><p class="mt-1 text-[10px] text-[#71807a]">Neto estimado</p></td>
+                                        </tr>
+                                    @empty
+                                        <tr><td colspan="5" class="p-4 text-[#71807a]">Registra terceros con perfil Empleado y contrato activo primero.</td></tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                        <button @disabled($employees->isEmpty()) class="mt-5 rounded-lg bg-[#227c70] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#1b655c] disabled:cursor-not-allowed disabled:opacity-50">Calcular automáticamente</button>
                     </form>
+                    <script>
+                        document.addEventListener('DOMContentLoaded', () => {
+                            const factors = { hed: 1.25, hen: 1.75, hedf: 2.00, henf: 2.50, rn: 1.35, rd: 1.75, rnfd: 2.50 };
+                            const concepts = {
+                                hed: 'Hora extra diurna', hen: 'Hora extra nocturna', hedf: 'Hora extra dominical/festiva diurna', henf: 'Hora extra dominical/festiva nocturna',
+                                rn: 'Recargo nocturno', rd: 'Recargo dominical/festivo diurno', rnfd: 'Recargo nocturno dominical/festivo',
+                                service_bonus: 'Prima', vacation_enjoyed: 'Vacaciones disfrutadas', vacation_compensated: 'Vacaciones compensadas',
+                                transport: 'Auxilio de transporte', other_earning: 'Otro devengo', other_deduction: 'Otra deducción'
+                            };
+                            document.querySelectorAll('.payroll-employee').forEach((row) => {
+                                row.querySelector('.add-payroll-concept').addEventListener('click', () => addConcept(row));
+                                row.addEventListener('input', () => calculateRow(row));
+                                row.addEventListener('change', (event) => {
+                                    if (event.target.matches('.concept-type')) toggleConceptFields(event.target.closest('.concept-row'));
+                                    calculateRow(row);
+                                });
+                            });
+                            function addConcept(row) {
+                                const list = row.querySelector('.concept-list');
+                                const index = list.children.length;
+                                const employeeIndex = row.dataset.index;
+                                const conceptRow = document.createElement('div');
+                                conceptRow.className = 'concept-row grid gap-2 rounded-lg border border-[#d7dfd8] p-2 sm:grid-cols-[150px_70px_70px_90px_auto]';
+                                conceptRow.innerHTML = `<select name="employees[${employeeIndex}][concepts][${index}][type]" class="concept-type rounded border-[#cbd6cf] text-xs" required><option value="">Concepto</option>${Object.entries(concepts).map(([key,label]) => `<option value="${key}">${label}</option>`).join('')}</select><input name="employees[${employeeIndex}][concepts][${index}][hours]" type="number" min="0" step="0.25" placeholder="Horas" class="concept-hours hidden rounded border-[#cbd6cf] text-xs"><input name="employees[${employeeIndex}][concepts][${index}][days]" type="number" min="0" step="0.5" placeholder="Días" class="concept-days hidden rounded border-[#cbd6cf] text-xs"><input name="employees[${employeeIndex}][concepts][${index}][amount]" type="number" step="0.01" placeholder="Valor" class="concept-amount hidden rounded border-[#cbd6cf] text-xs"><button type="button" class="remove-concept text-xs font-bold text-red-600">Quitar</button>`;
+                                conceptRow.querySelector('.remove-concept').addEventListener('click', () => { conceptRow.remove(); calculateRow(row); });
+                                list.appendChild(conceptRow);
+                            }
+                            function toggleConceptFields(conceptRow) {
+                                const type = conceptRow.querySelector('.concept-type').value;
+                                const overtime = ['hed','hen','hedf','henf','rn','rd','rnfd'].includes(type);
+                                const days = ['service_bonus','vacation_enjoyed','vacation_compensated'].includes(type);
+                                const amount = ['other_earning','other_deduction'].includes(type);
+                                conceptRow.querySelector('.concept-hours').classList.toggle('hidden', !overtime);
+                                conceptRow.querySelector('.concept-days').classList.toggle('hidden', !days);
+                                conceptRow.querySelector('.concept-amount').classList.toggle('hidden', !amount);
+                            }
+                            function calculateRow(row) {
+                                const salary = Number(row.querySelector('.payroll-salary').value || 0);
+                                const days = Number(row.querySelector('.payroll-days').value || 0);
+                                const base = salary / 30 * days;
+                                const hourValue = (salary / 30 * (days / 30)) / 8;
+                                let gross = base;
+                                let deductions = 0;
+                                row.querySelectorAll('.concept-row').forEach((conceptRow) => {
+                                    const type = conceptRow.querySelector('.concept-type').value;
+                                    if (factors[type]) gross += hourValue * factors[type] * Number(conceptRow.querySelector('.concept-hours').value || 0);
+                                    if (type === 'service_bonus') gross += salary * Number(conceptRow.querySelector('.concept-days').value || 0) / 360;
+                                    if (['vacation_enjoyed','vacation_compensated'].includes(type)) gross += salary * Number(conceptRow.querySelector('.concept-days').value || 0) / 720;
+                                    if (type === 'transport' && salary <= 3501810) gross += 200000;
+                                    if (type === 'other_earning') gross += Number(conceptRow.querySelector('.concept-amount').value || 0);
+                                    if (type === 'other_deduction') deductions += Number(conceptRow.querySelector('.concept-amount').value || 0);
+                                });
+                                deductions += gross * 0.08;
+                                const net = gross - deductions;
+                                row.querySelector('.payroll-subtotal').textContent = '$' + net.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                            }
+                        });
+                    </script>
                 </section>
 
                 <aside id="seguridad-social" class="rounded-2xl bg-[#192522] p-5 text-white sm:p-6">

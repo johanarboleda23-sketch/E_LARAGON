@@ -364,11 +364,15 @@ class AdminControllerTest extends TestCase
         $this->post(route('admin.tax-settings.update'), [
             'ica_rate_per_thousand' => 6.9,
             'income_tax_rate_percentage' => 35,
+            'payroll_minimum_wage' => 1750905,
+            'payroll_transport_allowance' => 200000,
         ])->assertRedirect();
 
         $company->refresh();
         $this->assertSame(6.9, (float) $company->ica_rate_per_thousand);
         $this->assertSame(35.0, (float) $company->income_tax_rate_percentage);
+        $this->assertSame(1750905.0, (float) $company->payroll_minimum_wage);
+        $this->assertSame(200000.0, (float) $company->payroll_transport_allowance);
     }
 
     public function test_admin_can_create_a_new_payment_method_with_an_account(): void

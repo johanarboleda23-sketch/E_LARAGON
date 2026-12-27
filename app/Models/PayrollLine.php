@@ -11,6 +11,14 @@ class PayrollLine extends Model
 
     protected $guarded = [];
 
+    protected function casts(): array
+    {
+        return [
+            'earnings_breakdown' => 'array',
+            'deductions_breakdown' => 'array',
+        ];
+    }
+
     public function employee()
     {
         return $this->belongsTo(ThirdParty::class, 'third_party_id');

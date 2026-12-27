@@ -65,6 +65,19 @@ class PayrollControllerTest extends TestCase
             ->assertSee('Registrar pago de seguridad social');
     }
 
+    public function test_liquidation_form_lists_worked_days_and_colombian_concepts(): void
+    {
+        $this->authenticateWithCompany();
+
+        $this->get(route('payroll.index'))
+            ->assertOk()
+            ->assertSeeText('Conceptos devengados y deducciones')
+            ->assertSeeText('Días')
+            ->assertSeeText('Vacaciones disfrutadas')
+            ->assertSeeText('Prima')
+            ->assertSeeText('Otra deducción');
+    }
+
     public function test_payroll_navigation_only_shows_sections_that_exist(): void
     {
         $this->authenticateWithCompany();

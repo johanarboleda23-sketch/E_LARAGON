@@ -241,6 +241,8 @@ class AdminController extends Controller
         $data = $request->validate([
             'ica_rate_per_thousand' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'income_tax_rate_percentage' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'payroll_minimum_wage' => ['nullable', 'numeric', 'min:0'],
+            'payroll_transport_allowance' => ['nullable', 'numeric', 'min:0'],
         ]);
         $company = $request->user()->companies()->where('companies.id', session('company_id'))->firstOrFail();
         $company->update($data);

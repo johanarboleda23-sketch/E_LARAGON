@@ -50,35 +50,129 @@ class PayrollController extends Controller
 
     public function calculate(Request $request)
     {
-        $data = $request->validate(['period' => 'required|date_format:Y-m', 'payment_date' => 'required|date', 'employees' => 'required|array|min:1', 'employees.*.third_party_id' => 'required|exists:third_parties,id', 'employees.*.salary' => 'required|numeric|min:0']);
+        $data = $request->validate([
+            'period' => 'required|date_format:Y-m',
+            'period_start' => 'nullable|date',
+            'period_end' => 'nullable|date|after_or_equal:period_start',
+            'payment_date' => 'required|date',
+            'employees' => 'required|array|min:1',
+            'employees.*.third_party_id' => 'required|exists:third_parties,id',
+            'employees.*.salary' => 'required|numeric|min:0',
+            'employees.*.worked_days' => 'nullable|numeric|min:0|max:31',
+            'employees.*.concepts' => 'nullable|array',
+            'employees.*.concepts.*.type' => 'required_with:employees.*.concepts|string',
+            'employees.*.concepts.*.hours' => 'nullable|numeric|min:0',
+            'employees.*.concepts.*.days' => 'nullable|numeric|min:0',
+            'employees.*.concepts.*.amount' => 'nullable|numeric',
+        ]);
         $totals = ['gross' => 0, 'deductions' => 0, 'net' => 0, 'cost' => 0];
-        $run = DB::transaction(function () use ($data, &$totals) {
-            $run = PayrollRun::create(['period' => $data['period'], 'payment_date' => $data['payment_date'], 'status' => 'calculated', 'created_by' => auth()->id()]);
+        $company = Company::find(session('company_id'));
+        $minimumWage = (float) ($company?->payroll_minimum_wage ?? 1750905);
+        $transportAllowance = (float) ($company?->payroll_transport_allowance ?? 200000);
+        $run = DB::transaction(function () use ($data, &$totals, $minimumWage, $transportAllowance) {
+            $periodStart = $data['period_start'] ?? $data['period'].'-01';
+            $periodEnd = $data['period_end'] ?? now()->parse($periodStart)->endOfMonth()->toDateString();
+            $run = PayrollRun::create([
+                'period' => $data['period'],
+                'period_start' => $periodStart,
+                'period_end' => $periodEnd,
+                'payment_date' => $data['payment_date'],
+                'status' => 'calculated',
+                'created_by' => auth()->id(),
+            ]);
             foreach ($data['employees'] as $employee) {
                 $salary = (float) $employee['salary'];
+                $workedDays = (float) ($employee['worked_days'] ?? 30);
+                $basicSalary = ColombianPayrollRates::partialSalary($salary, $workedDays);
+                $earningsBreakdown = [['concept' => 'Salario devengado', 'amount' => $basicSalary]];
+                $deductionsBreakdown = [];
+                $overtimeEarnings = 0.0;
+                $bonusEarnings = 0.0;
+                $vacationEarnings = 0.0;
+                $otherEarnings = 0.0;
+                $otherDeductions = 0.0;
+                $hourValue = ColombianPayrollRates::hourValue($salary, $workedDays);
+
+                foreach ($employee['concepts'] ?? [] as $concept) {
+                    $type = $concept['type'];
+                    $amount = 0.0;
+                    $label = $type;
+                    if (in_array($type, ['hed', 'hen', 'hedf', 'henf', 'rn', 'rd', 'rnfd'], true)) {
+                        $amount = round(ColombianPayrollRates::overtimeValue($type, $hourValue) * (float) ($concept['hours'] ?? 0), 2);
+                        $label = match ($type) {
+                            'hed' => 'Hora extra diurna', 'hen' => 'Hora extra nocturna',
+                            'hedf' => 'Hora extra dominical/festiva diurna', 'henf' => 'Hora extra dominical/festiva nocturna',
+                            'rn' => 'Recargo nocturno', 'rd' => 'Recargo dominical/festivo diurno',
+                            'rnfd' => 'Recargo nocturno dominical/festivo', default => $type,
+                        };
+                        $overtimeEarnings += $amount;
+                    } elseif ($type === 'service_bonus') {
+                        $amount = ColombianPayrollRates::serviceBonus($salary, (float) ($concept['days'] ?? 0));
+                        $label = 'Prima de servicios';
+                        $bonusEarnings += $amount;
+                    } elseif (in_array($type, ['vacation_enjoyed', 'vacation_compensated'], true)) {
+                        $amount = ColombianPayrollRates::vacationValue($salary, (float) ($concept['days'] ?? 0));
+                        $label = $type === 'vacation_enjoyed' ? 'Vacaciones disfrutadas' : 'Vacaciones compensadas';
+                        $vacationEarnings += $amount;
+                    } elseif ($type === 'transport') {
+                        $amount = $salary <= 2 * $minimumWage ? $transportAllowance : 0;
+                        $label = 'Auxilio de transporte';
+                        $otherEarnings += $amount;
+                    } elseif ($type === 'other_earning') {
+                        $amount = (float) ($concept['amount'] ?? 0);
+                        $label = 'Otro devengo';
+                        $otherEarnings += $amount;
+                    } elseif ($type === 'other_deduction') {
+                        $amount = (float) ($concept['amount'] ?? 0);
+                        $label = 'Otra deducción';
+                        $otherDeductions += $amount;
+                        $deductionsBreakdown[] = ['concept' => $label, 'amount' => $amount];
+                    }
+                    if ($amount != 0 && $type !== 'other_deduction') {
+                        $earningsBreakdown[] = ['concept' => $label, 'amount' => $amount];
+                    }
+                }
+
+                $grossSalary = $basicSalary + $overtimeEarnings + $bonusEarnings + $vacationEarnings + $otherEarnings;
                 $contract = EmployeeContract::where('third_party_id', $employee['third_party_id'])->where('active', true)->latest('start_date')->first();
                 $riskClass = $contract?->arl_risk_class ?? 1;
-                $healthEmployee = round($salary * 0.04, 2);
-                $pensionEmployee = round($salary * 0.04, 2);
-                $solidarity = $salary >= 4 * 1300000 ? round($salary * 0.01, 2) : 0;
+                $healthEmployee = round($grossSalary * 0.04, 2);
+                $pensionEmployee = round($grossSalary * 0.04, 2);
+                $solidarity = $grossSalary >= 4 * $minimumWage ? round($grossSalary * 0.01, 2) : 0;
                 $withholding = 0;
-                $healthEmployer = round($salary * 0.085, 2);
-                $pensionEmployer = round($salary * 0.12, 2);
-                $arlEmployer = round($salary * ColombianPayrollRates::arlRate($riskClass), 2);
-                $sena = round($salary * ColombianPayrollRates::SENA_RATE, 2);
-                $icbf = round($salary * ColombianPayrollRates::ICBF_RATE, 2);
-                $compensationFund = round($salary * ColombianPayrollRates::COMPENSATION_FUND_RATE, 2);
+                $healthEmployer = round($grossSalary * 0.085, 2);
+                $pensionEmployer = round($grossSalary * 0.12, 2);
+                $arlEmployer = round($grossSalary * ColombianPayrollRates::arlRate($riskClass), 2);
+                $sena = round($grossSalary * ColombianPayrollRates::SENA_RATE, 2);
+                $icbf = round($grossSalary * ColombianPayrollRates::ICBF_RATE, 2);
+                $compensationFund = round($grossSalary * ColombianPayrollRates::COMPENSATION_FUND_RATE, 2);
                 $parafiscals = $sena + $icbf + $compensationFund;
-                $severance = round($salary / 12, 2);
-                $bonus = round($salary / 12, 2);
-                $vacation = round($salary * 0.0417, 2);
-                $deductions = $healthEmployee + $pensionEmployee + $solidarity + $withholding;
-                $net = $salary - $deductions;
-                $employerCost = $salary + $healthEmployer + $pensionEmployer + $arlEmployer + $parafiscals + $severance + $bonus + $vacation;
+                $severance = round($grossSalary / 12, 2);
+                $bonusProvision = round($grossSalary / 12, 2);
+                $vacationProvision = round($basicSalary * 0.0417, 2);
+                $deductions = $healthEmployee + $pensionEmployee + $solidarity + $withholding + $otherDeductions;
+                $net = $grossSalary - $deductions;
+                $employerCost = $grossSalary + $healthEmployer + $pensionEmployer + $arlEmployer + $parafiscals + $severance + $bonusProvision + $vacationProvision;
+
+                $deductionsBreakdown = array_merge([
+                    ['concept' => 'Salud (4%)', 'amount' => $healthEmployee],
+                    ['concept' => 'Pensión (4%)', 'amount' => $pensionEmployee],
+                    ['concept' => 'Fondo de solidaridad', 'amount' => $solidarity],
+                ], $deductionsBreakdown);
+
                 PayrollLine::create([
                     'payroll_run_id' => $run->id,
                     'third_party_id' => $employee['third_party_id'],
                     'salary' => $salary,
+                    'worked_days' => $workedDays,
+                    'basic_salary' => $basicSalary,
+                    'overtime_earnings' => $overtimeEarnings,
+                    'bonus_earnings' => $bonusEarnings,
+                    'vacation_earnings' => $vacationEarnings,
+                    'other_earnings' => $otherEarnings,
+                    'other_deductions' => $otherDeductions,
+                    'earnings_breakdown' => $earningsBreakdown,
+                    'deductions_breakdown' => $deductionsBreakdown,
                     'health_employee' => $healthEmployee,
                     'pension_employee' => $pensionEmployee,
                     'solidarity_employee' => $solidarity,
@@ -96,11 +190,11 @@ class PayrollController extends Controller
                     'compensation_fund_name' => $contract?->compensation_fund_name,
                     'parafiscals' => $parafiscals,
                     'severance_provision' => $severance,
-                    'service_bonus_provision' => $bonus,
-                    'vacation_provision' => $vacation,
+                    'service_bonus_provision' => $bonusProvision,
+                    'vacation_provision' => $vacationProvision,
                     'employer_cost' => $employerCost,
                 ]);
-                $totals['gross'] += $salary;
+                $totals['gross'] += $grossSalary;
                 $totals['deductions'] += $deductions;
                 $totals['net'] += $net;
                 $totals['cost'] += $employerCost;

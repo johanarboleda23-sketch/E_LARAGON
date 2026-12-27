@@ -149,6 +149,8 @@
                     @csrf
                     <input name="ica_rate_per_thousand" type="number" step="0.01" min="0" value="{{ $company->ica_rate_per_thousand ?? '' }}" placeholder="Tarifa ICA por mil (ej. 6.9)" class="w-full rounded border-gray-300 text-sm">
                     <input name="income_tax_rate_percentage" type="number" step="0.01" min="0" value="{{ $company->income_tax_rate_percentage ?? '' }}" placeholder="Tarifa de renta % (ej. 35)" class="w-full rounded border-gray-300 text-sm">
+                    <input name="payroll_minimum_wage" type="number" step="0.01" min="0" value="{{ $company->payroll_minimum_wage ?? 1750905 }}" placeholder="Salario mínimo vigente" class="w-full rounded border-gray-300 text-sm">
+                    <input name="payroll_transport_allowance" type="number" step="0.01" min="0" value="{{ $company->payroll_transport_allowance ?? 200000 }}" placeholder="Auxilio de transporte" class="w-full rounded border-gray-300 text-sm">
                     <button class="rounded bg-pink-600 px-3 py-2 text-sm font-bold text-white md:col-span-2">Guardar tarifas</button>
                 </form>
             </section>

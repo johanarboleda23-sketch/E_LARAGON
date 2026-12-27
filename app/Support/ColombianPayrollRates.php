@@ -27,4 +27,42 @@ class ColombianPayrollRates
     {
         return self::ARL_RATES[$riskClass] ?? self::ARL_RATES[1];
     }
+
+    public static function hourValue(float $monthlySalary, float $workedDays = 30): float
+    {
+        $effectiveWorkedDays = max($workedDays, 1);
+
+        return round(($monthlySalary / 30 * ($effectiveWorkedDays / 30)) / 8, 2);
+    }
+
+    public static function overtimeValue(string $kind, float $hourValue): float
+    {
+        $factor = match ($kind) {
+            'hed' => 1.25,
+            'hen' => 1.75,
+            'hedf' => 2.00,
+            'henf' => 2.50,
+            'rn' => 1.35,
+            'rd' => 1.75,
+            'rnfd' => 2.50,
+            default => 1.25,
+        };
+
+        return round($hourValue * $factor, 2);
+    }
+
+    public static function serviceBonus(float $monthlySalary, float $days): float
+    {
+        return round($monthlySalary * max($days, 0) / 360, 2);
+    }
+
+    public static function vacationValue(float $monthlySalary, float $days): float
+    {
+        return round($monthlySalary * max($days, 0) / 720, 2);
+    }
+
+    public static function partialSalary(float $monthlySalary, float $workedDays): float
+    {
+        return round($monthlySalary / 30 * max($workedDays, 0), 2);
+    }
 }

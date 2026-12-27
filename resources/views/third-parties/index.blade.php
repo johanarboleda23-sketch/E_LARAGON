@@ -185,54 +185,6 @@
                                         </form>
                                     </td>
                                 </tr>
-                                <dialog id="edit-third-party-{{ $thirdParty->id }}" class="w-full max-w-3xl rounded-xl p-0 shadow-xl backdrop:bg-black/50">
-                                    <div class="max-h-[90vh] overflow-y-auto p-5">
-                                        <div class="mb-4 flex items-center justify-between gap-4">
-                                            <h3 class="text-lg font-bold text-gray-800">Editar tercero</h3>
-                                            <button type="button" onclick="this.closest('dialog').close()" class="rounded border px-3 py-1 text-sm">Cerrar</button>
-                                        </div>
-                                        <div data-third-party-editor>
-                                            <form method="POST" action="{{ route('third-parties.update', $thirdParty) }}" class="grid gap-3 sm:grid-cols-2">
-                                                @csrf
-                                                @method('PUT')
-                                                <input name="name" value="{{ $thirdParty->name }}" required placeholder="Nombre o razón social" class="rounded border-gray-300 text-sm">
-                                                <input name="document" value="{{ $thirdParty->document }}" placeholder="Documento / NIT (sin DV)" class="rounded border-gray-300 text-sm">
-                                                <input name="verification_digit" value="{{ $thirdParty->verification_digit }}" inputmode="numeric" maxlength="1" placeholder="DV (si aplica)" class="rounded border-gray-300 text-sm" aria-label="Dígito de verificación">
-                                                <select name="type" class="rounded border-gray-300 text-sm">
-                                                    <option value="natural" @selected($thirdParty->type === 'natural')>Persona natural</option>
-                                                    <option value="juridica" @selected($thirdParty->type === 'juridica')>Persona jurídica</option>
-                                                </select>
-                                                <input name="email" type="email" value="{{ $thirdParty->email }}" placeholder="Correo" class="rounded border-gray-300 text-sm">
-                                                <input name="phone" value="{{ $thirdParty->phone }}" placeholder="Teléfono" class="rounded border-gray-300 text-sm">
-                                                <input name="address" value="{{ $thirdParty->address }}" placeholder="Dirección de domicilio" class="rounded border-gray-300 text-sm sm:col-span-2">
-                                                <input name="city" value="{{ $thirdParty->city }}" placeholder="Ciudad" class="rounded border-gray-300 text-sm">
-                                                <input name="neighborhood" value="{{ $thirdParty->neighborhood }}" placeholder="Barrio" class="rounded border-gray-300 text-sm">
-                                                <div class="sm:col-span-2">
-                                                    <label for="fiscal-responsibilities-{{ $thirdParty->id }}" class="mb-1 block text-xs font-semibold text-gray-700">Responsabilidades fiscales (RUT, casilla 53)</label>
-                                                    <input id="fiscal-responsibilities-{{ $thirdParty->id }}" name="fiscal_responsibilities" value="{{ implode(', ', $thirdParty->fiscal_responsibilities ?? []) }}" placeholder="Ej.: 05, 07, 48" class="w-full rounded border-gray-300 text-sm">
-                                                    <p class="mt-1 text-xs text-gray-500">Códigos separados por coma; también puedes autocompletar desde el PDF del RUT.</p>
-                                                </div>
-                                                <div class="space-y-2 text-sm sm:col-span-2">
-                                                    <label class="block"><input type="checkbox" name="is_customer" value="1" @checked($thirdParty->is_customer)> CLIENTE</label>
-                                                    <label class="block"><input type="checkbox" name="is_supplier" value="1" @checked($thirdParty->is_supplier)> PROVEEDOR</label>
-                                                    <label class="block"><input type="checkbox" name="is_employee" value="1" @checked($thirdParty->is_employee)> EMPLEADO</label>
-                                                </div>
-                                                <select name="active" class="rounded border-gray-300 text-sm">
-                                                    <option value="1" @selected($thirdParty->active)>Activo</option>
-                                                    <option value="0" @selected(! $thirdParty->active)>Inactivo</option>
-                                                </select>
-                                                <button class="rounded bg-blue-600 px-3 py-2 text-sm font-bold text-white">Guardar cambios</button>
-                                            </form>
-                                            <form data-rut-upload class="mt-4 space-y-2 rounded-lg border border-dashed border-gray-300 p-3">
-                                                @csrf
-                                                <label class="block text-xs font-semibold text-gray-700">Autocompletar desde PDF del RUT</label>
-                                                <input type="file" name="rut_pdf" accept="application/pdf,.pdf" required class="w-full text-xs">
-                                                <button type="button" data-rut-extract data-url="{{ route('third-parties.rut.extract') }}" class="w-full rounded border border-[#227c70] px-3 py-2 text-xs font-bold text-[#227c70]">Leer PDF y completar datos</button>
-                                            </form>
-                                            <p data-rut-feedback class="mt-2 hidden text-xs" role="status" aria-live="polite"></p>
-                                        </div>
-                                    </div>
-                                </dialog>
                             @empty
                                 <tr><td colspan="9" class="p-3">No hay terceros registrados.</td></tr>
                             @endforelse
@@ -242,6 +194,57 @@
             </section>
         </div>
     </div>
+
+    @foreach ($thirdParties as $thirdParty)
+        <dialog id="edit-third-party-{{ $thirdParty->id }}" class="w-full max-w-3xl rounded-xl p-0 shadow-xl backdrop:bg-black/50">
+            <div class="max-h-[90vh] overflow-y-auto p-5">
+                <div class="mb-4 flex items-center justify-between gap-4">
+                    <h3 class="text-lg font-bold text-gray-800">Editar tercero</h3>
+                    <button type="button" onclick="this.closest('dialog').close()" class="rounded border px-3 py-1 text-sm">Cerrar</button>
+                </div>
+                <div data-third-party-editor>
+                    <form method="POST" action="{{ route('third-parties.update', $thirdParty) }}" class="grid gap-3 sm:grid-cols-2">
+                        @csrf
+                        @method('PUT')
+                        <input name="name" value="{{ $thirdParty->name }}" required placeholder="Nombre o razón social" class="rounded border-gray-300 text-sm">
+                        <input name="document" value="{{ $thirdParty->document }}" placeholder="Documento / NIT (sin DV)" class="rounded border-gray-300 text-sm">
+                        <input name="verification_digit" value="{{ $thirdParty->verification_digit }}" inputmode="numeric" maxlength="1" placeholder="DV (si aplica)" class="rounded border-gray-300 text-sm" aria-label="Dígito de verificación">
+                        <select name="type" class="rounded border-gray-300 text-sm">
+                            <option value="natural" @selected($thirdParty->type === 'natural')>Persona natural</option>
+                            <option value="juridica" @selected($thirdParty->type === 'juridica')>Persona jurídica</option>
+                        </select>
+                        <input name="email" type="email" value="{{ $thirdParty->email }}" placeholder="Correo" class="rounded border-gray-300 text-sm">
+                        <input name="phone" value="{{ $thirdParty->phone }}" placeholder="Teléfono" class="rounded border-gray-300 text-sm">
+                        <input name="address" value="{{ $thirdParty->address }}" placeholder="Dirección de domicilio" class="rounded border-gray-300 text-sm sm:col-span-2">
+                        <input name="city" value="{{ $thirdParty->city }}" placeholder="Ciudad" class="rounded border-gray-300 text-sm">
+                        <input name="neighborhood" value="{{ $thirdParty->neighborhood }}" placeholder="Barrio" class="rounded border-gray-300 text-sm">
+                        <div class="sm:col-span-2">
+                            <label for="fiscal-responsibilities-{{ $thirdParty->id }}" class="mb-1 block text-xs font-semibold text-gray-700">Responsabilidades fiscales (RUT, casilla 53)</label>
+                            <input id="fiscal-responsibilities-{{ $thirdParty->id }}" name="fiscal_responsibilities" value="{{ implode(', ', $thirdParty->fiscal_responsibilities ?? []) }}" placeholder="Ej.: 05, 07, 48" class="w-full rounded border-gray-300 text-sm">
+                            <p class="mt-1 text-xs text-gray-500">Códigos separados por coma; también puedes autocompletar desde el PDF del RUT.</p>
+                        </div>
+                        <div class="space-y-2 text-sm sm:col-span-2">
+                            <label class="block"><input type="checkbox" name="is_customer" value="1" @checked($thirdParty->is_customer)> CLIENTE</label>
+                            <label class="block"><input type="checkbox" name="is_supplier" value="1" @checked($thirdParty->is_supplier)> PROVEEDOR</label>
+                            <label class="block"><input type="checkbox" name="is_employee" value="1" @checked($thirdParty->is_employee)> EMPLEADO</label>
+                        </div>
+                        <select name="active" class="rounded border-gray-300 text-sm">
+                            <option value="1" @selected($thirdParty->active)>Activo</option>
+                            <option value="0" @selected(! $thirdParty->active)>Inactivo</option>
+                        </select>
+                        <button class="rounded bg-blue-600 px-3 py-2 text-sm font-bold text-white">Guardar cambios</button>
+                    </form>
+                    <form data-rut-upload class="mt-4 space-y-2 rounded-lg border border-dashed border-gray-300 p-3">
+                        @csrf
+                        <label class="block text-xs font-semibold text-gray-700">Autocompletar desde PDF del RUT</label>
+                        <input type="file" name="rut_pdf" accept="application/pdf,.pdf" required class="w-full text-xs">
+                        <button type="button" data-rut-extract data-url="{{ route('third-parties.rut.extract') }}" class="w-full rounded border border-[#227c70] px-3 py-2 text-xs font-bold text-[#227c70]">Leer PDF y completar datos</button>
+                    </form>
+                    <p data-rut-feedback class="mt-2 hidden text-xs" role="status" aria-live="polite"></p>
+                </div>
+            </div>
+        </dialog>
+    @endforeach
 
     <script>
         const thirdPartyEditId = new URLSearchParams(window.location.search).get('edit');

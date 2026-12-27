@@ -5,29 +5,40 @@ namespace App\Http\Controllers;
 use App\Models\AccountingVoucherLine;
 use App\Models\ChartOfAccount;
 use App\Models\CommercialDocument;
+use App\Models\Item;
 use App\Models\PaymentMethod;
 use App\Models\PayrollRun;
 use App\Models\Purchase;
 use App\Models\RetentionCertificate;
 use App\Models\Sale;
 use App\Models\SupportDocument;
+use App\Models\ThirdParty;
 use Illuminate\Http\Request;
 
 class ReportController extends Controller
 {
     private function data(Request $request): array
     {
+        $accountFromInput = $request->query('account_from');
+        $accountToInput = $request->query('account_to');
+        if (is_string($accountFromInput) && str_contains($accountFromInput, ' - ')) {
+            $accountFromInput = trim(strtok($accountFromInput, ' '));
+        }
+        if (is_string($accountToInput) && str_contains($accountToInput, ' - ')) {
+            $accountToInput = trim(strtok($accountToInput, ' '));
+        }
+
         $filters = validator([
             'from' => $request->query('from', now()->startOfMonth()->toDateString()),
             'to' => $request->query('to', now()->toDateString()),
             'type' => $request->query('type', 'all'),
-            'account_from' => $request->query('account_from'),
-            'account_to' => $request->query('account_to'),
+            'account_from' => $accountFromInput,
+            'account_to' => $accountToInput,
             'third_party' => $request->query('third_party'),
         ], [
             'from' => ['required', 'date_format:Y-m-d'],
             'to' => ['required', 'date_format:Y-m-d', 'after_or_equal:from'],
-            'type' => ['required', 'in:all,purchases,sales,support,payroll,accounting,taxes,commercial'],
+            'type' => ['required', 'in:all,purchases,sales,support,payroll,accounting,taxes,commercial,third_parties,costs'],
             'account_from' => ['nullable', 'string', 'max:20'],
             'account_to' => ['nullable', 'string', 'max:20', 'required_with:account_from', 'gte:account_from'],
             'third_party' => ['nullable', 'string', 'max:255'],
@@ -72,6 +83,35 @@ class ReportController extends Controller
                 'total' => $item->total,
             ]));
         }
+        if (in_array($type, ['third_parties'], true)) {
+            ThirdParty::query()
+                ->where('active', true)
+                ->when($thirdParty, fn ($query) => $query->where('name', 'like', '%'.$thirdParty.'%'))
+                ->orderBy('name')
+                ->get()
+                ->each(fn (ThirdParty $party) => $rows->push([
+                    'date' => $party->created_at?->toDateString() ?? now()->toDateString(),
+                    'type' => collect(['Cliente' => $party->is_customer, 'Proveedor' => $party->is_supplier, 'Empleado' => $party->is_employee])->filter()->keys()->implode(', ') ?: 'Tercero',
+                    'document' => $party->document ?: 'Sin documento',
+                    'third_party' => $party->name,
+                    'total' => (float) ($party->credit_limit ?? 0),
+                ]));
+        }
+        if (in_array($type, ['costs'], true)) {
+            Item::query()
+                ->when($thirdParty, fn ($query) => $query->where(function ($itemQuery) use ($thirdParty) {
+                    $itemQuery->where('name', 'like', '%'.$thirdParty.'%')->orWhere('code', 'like', '%'.$thirdParty.'%');
+                }))
+                ->orderBy('name')
+                ->get()
+                ->each(fn (Item $item) => $rows->push([
+                    'date' => $item->created_at?->toDateString() ?? now()->toDateString(),
+                    'type' => 'Costo · margen '.$item->desired_margin_percentage.'%',
+                    'document' => $item->code ?: 'Sin código',
+                    'third_party' => $item->name,
+                    'total' => (float) ($item->average_cost ?? 0),
+                ]));
+        }
         if ($type === 'accounting') {
             AccountingVoucherLine::whereHas('voucher', function ($query) use ($from, $to, $thirdParty) {
                 $query->whereDate('voucher_date', '>=', $from)->whereDate('voucher_date', '<=', $to);
@@ -111,6 +151,10 @@ class ReportController extends Controller
 
     public function index(Request $request)
     {
+        if (! $request->hasAny(['from', 'to', 'type', 'account_from', 'account_to', 'third_party'])) {
+            return view('reports.home');
+        }
+
         $report = $this->data($request);
         $report['cashAndBanks'] = $this->cashAndBankBalances();
         $validated = $request->validate(['retention_year' => ['nullable', 'integer', 'min:2000', 'max:2100']]);
@@ -126,6 +170,84 @@ class ReportController extends Controller
             ->get(['id', 'code', 'name']);
 
         return view('reports.index', $report);
+    }
+
+    public function auxiliary(Request $request)
+    {
+        $report = $this->data($request);
+        $report['cashAndBanks'] = $this->cashAndBankBalances();
+        $validated = $request->validate(['retention_year' => ['nullable', 'integer', 'min:2000', 'max:2100']]);
+        $report['retentionYear'] = (int) ($validated['retention_year'] ?? now()->year);
+        $report['retentionCertificates'] = RetentionCertificate::query()
+            ->where('taxable_year', $report['retentionYear'])
+            ->with('thirdParty')
+            ->latest('id')
+            ->get();
+        $report['retentionAccounts'] = ChartOfAccount::query()
+            ->where('allows_posting', true)
+            ->orderBy('code')
+            ->get(['id', 'code', 'name']);
+
+        $report['accounts'] = ChartOfAccount::query()
+            ->where('active', true)
+            ->where('allows_posting', true)
+            ->orderBy('code')
+            ->get(['id', 'code', 'name']);
+
+        return view('reports.auxiliary', $report);
+    }
+
+    public function cashBank(Request $request)
+    {
+        $paymentMethods = PaymentMethod::query()
+            ->whereNotNull('chart_of_account_id')
+            ->with('account')
+            ->orderByDesc('is_cash')
+            ->orderBy('name')
+            ->get();
+
+        $banks = $paymentMethods->where('is_cash', false)->values();
+        $cash = $paymentMethods->where('is_cash', true)->values();
+        $selectedId = $request->integer('payment_method_id') ?: null;
+        $selected = $selectedId ? $paymentMethods->firstWhere('id', $selectedId) : null;
+        abort_if($selectedId && ! $selected, 404);
+        $dateFrom = $request->string('from')->value() ?: now()->startOfMonth()->toDateString();
+        $dateTo = $request->string('to')->value() ?: now()->toDateString();
+
+        $movements = collect();
+        $balance = 0.0;
+        if ($selected?->chart_of_account_id) {
+            $movements = AccountingVoucherLine::query()
+                ->where('chart_of_account_id', $selected->chart_of_account_id)
+                ->whereHas('voucher', fn ($query) => $query
+                    ->whereBetween('voucher_date', [$dateFrom, $dateTo]))
+                ->with(['voucher'])
+                ->get()
+                ->sortByDesc(fn (AccountingVoucherLine $line) => $line->voucher?->voucher_date?->toDateString())
+                ->values();
+            $balance = (float) $movements->sum(fn (AccountingVoucherLine $line) => (float) $line->debit - (float) $line->credit);
+        }
+
+        return view('reports.cash-bank', compact('banks', 'cash', 'selected', 'movements', 'balance', 'dateFrom', 'dateTo'));
+    }
+
+    public function certificates(Request $request)
+    {
+        $year = (int) $request->integer('retention_year', now()->year);
+        $certificates = RetentionCertificate::query()
+            ->where('taxable_year', $year)
+            ->with('thirdParty')
+            ->latest('id')
+            ->get();
+        $retentionAccounts = ChartOfAccount::query()
+            ->where('allows_posting', true)
+            ->where(function ($query) {
+                $query->where('code', 'like', '1355%')->orWhere('code', 'like', '2365%');
+            })
+            ->orderBy('code')
+            ->get(['id', 'code', 'name']);
+
+        return view('reports.certificates', compact('year', 'certificates', 'retentionAccounts'));
     }
 
     /**

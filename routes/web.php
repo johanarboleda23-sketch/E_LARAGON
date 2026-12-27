@@ -83,6 +83,9 @@ Route::middleware(['auth', 'company'])->group(function () {
     });
 
     Route::get('/reportes', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/reportes/auxiliares', [ReportController::class, 'auxiliary'])->name('reports.auxiliary');
+    Route::get('/reportes/caja-bancos', [ReportController::class, 'cashBank'])->name('reports.cash-bank');
+    Route::get('/reportes/certificados', [ReportController::class, 'certificates'])->name('reports.certificates');
     Route::get('/reportes/excel', [ReportController::class, 'excel'])->name('reports.excel');
     Route::get('/reportes/pdf', [ReportController::class, 'pdf'])->name('reports.pdf');
     Route::get('/reportes/certificados-retencion/{certificate}/editar', [RetentionCertificateController::class, 'edit'])->name('retention-certificates.edit');

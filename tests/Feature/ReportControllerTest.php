@@ -23,6 +23,41 @@ class ReportControllerTest extends TestCase
         $this->get(route('reports.index'))->assertRedirect(route('login'));
     }
 
+    public function test_financial_reports_index_shows_the_three_submodules(): void
+    {
+        $this->authenticateWithCompany();
+
+        $this->get(route('reports.index'))
+            ->assertOk()
+            ->assertSeeText('Reportes auxiliares')
+            ->assertSeeText('Caja / Bancos')
+            ->assertSeeText('Certificados de retención')
+            ->assertSee(route('reports.auxiliary'), false)
+            ->assertSee(route('reports.cash-bank'), false)
+            ->assertSee(route('reports.certificates'), false);
+    }
+
+    public function test_auxiliary_report_has_searchable_puc_datalist_and_dates(): void
+    {
+        $company = $this->authenticateWithCompany();
+        ChartOfAccount::create([
+            'company_id' => $company->id,
+            'code' => '130501',
+            'name' => 'Clientes nacionales',
+            'class' => 1,
+            'nature' => 'debit',
+            'allows_posting' => true,
+            'active' => true,
+        ]);
+
+        $this->get(route('reports.auxiliary', $this->validFilters('accounting')))
+            ->assertOk()
+            ->assertSee('list="puc-options"', false)
+            ->assertSee('130501')
+            ->assertSeeText('Desde')
+            ->assertSeeText('Hasta');
+    }
+
     public function test_index_shows_cash_and_bank_balances_from_linked_payment_methods(): void
     {
         $company = $this->authenticateWithCompany();

@@ -193,6 +193,10 @@ class ThirdPartyController extends Controller
             'end_date' => 'nullable|date|after_or_equal:start_date',
             'salary' => 'required|numeric|min:0',
             'contract_type' => 'required|in:indefinido,fijo,obra_labor',
+            'eps_name' => 'nullable|string|max:255',
+            'afp_name' => 'nullable|string|max:255',
+            'arl_risk_class' => 'nullable|integer|min:1|max:5',
+            'compensation_fund_name' => 'nullable|string|max:255',
         ]);
         $employee = ThirdParty::where('is_employee', true)->findOrFail($data['third_party_id']);
         $initial = mb_strtoupper(mb_substr(trim($employee->name), 0, 1));
@@ -200,6 +204,7 @@ class ThirdPartyController extends Controller
         $data['company_id'] = session('company_id');
         $data['employee_initial'] = $initial;
         $data['consecutive'] = 'CTR-'.$initial.'-'.str_pad((string) $number, 5, '0', STR_PAD_LEFT);
+        $data['arl_risk_class'] = $data['arl_risk_class'] ?? 1;
         $data['active'] = true;
         EmployeeContract::create($data);
 

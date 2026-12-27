@@ -21,6 +21,7 @@ class CashRegisterSession extends Model
     protected $casts = [
         'opened_at' => 'datetime',
         'closed_at' => 'datetime',
+        'legalized_at' => 'datetime',
     ];
 
     public function openedBy(): BelongsTo
@@ -31,6 +32,16 @@ class CashRegisterSession extends Model
     public function closedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'closed_by');
+    }
+
+    public function accountingVoucher(): BelongsTo
+    {
+        return $this->belongsTo(AccountingVoucher::class);
+    }
+
+    public function legalizedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'legalized_by');
     }
 
     public function movements(): HasMany

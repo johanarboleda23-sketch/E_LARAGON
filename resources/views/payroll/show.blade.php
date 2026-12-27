@@ -56,6 +56,50 @@
                                     @endif
                                 </td>
                             </tr>
+                            @php $concepts = $line->liquidation_concepts ?? []; @endphp
+                            @if(!empty($concepts))
+                                <tr class="border-b bg-gray-50">
+                                    <td colspan="6" class="p-3">
+                                        <details>
+                                            <summary class="cursor-pointer text-xs font-bold text-[#227c70]">Ver detalle de conceptos y porcentajes</summary>
+                                            <div class="mt-3 grid gap-4 sm:grid-cols-2">
+                                                <div>
+                                                    <p class="text-xs font-bold uppercase text-gray-500">Devengados</p>
+                                                    <ul class="mt-1 space-y-1 text-xs text-gray-700">
+                                                        @foreach($concepts['earnings'] ?? [] as $item)
+                                                            <li class="flex justify-between gap-2"><span>{{ $item['concept'] }}</span><span class="font-semibold">${{ number_format($item['amount'], 2) }}</span></li>
+                                                        @endforeach
+                                                    </ul>
+                                                </div>
+                                                <div>
+                                                    <p class="text-xs font-bold uppercase text-gray-500">Deducciones del empleado</p>
+                                                    <ul class="mt-1 space-y-1 text-xs text-gray-700">
+                                                        @foreach($concepts['deductions'] ?? [] as $item)
+                                                            <li class="flex justify-between gap-2"><span>{{ $item['concept'] }}</span><span class="font-semibold">${{ number_format($item['amount'], 2) }}</span></li>
+                                                        @endforeach
+                                                    </ul>
+                                                </div>
+                                                <div>
+                                                    <p class="text-xs font-bold uppercase text-gray-500">Aportes del empleador</p>
+                                                    <ul class="mt-1 space-y-1 text-xs text-gray-700">
+                                                        @foreach($concepts['employer_contributions'] ?? [] as $item)
+                                                            <li class="flex justify-between gap-2"><span>{{ $item['concept'] }}</span><span class="font-semibold">${{ number_format($item['amount'], 2) }}</span></li>
+                                                        @endforeach
+                                                    </ul>
+                                                </div>
+                                                <div>
+                                                    <p class="text-xs font-bold uppercase text-gray-500">Provisiones (prestaciones sociales)</p>
+                                                    <ul class="mt-1 space-y-1 text-xs text-gray-700">
+                                                        @foreach($concepts['provisions'] ?? [] as $item)
+                                                            <li class="flex justify-between gap-2"><span>{{ $item['concept'] }}</span><span class="font-semibold">${{ number_format($item['amount'], 2) }}</span></li>
+                                                        @endforeach
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                        </details>
+                                    </td>
+                                </tr>
+                            @endif
                         @endforeach
                     </tbody>
                 </table>

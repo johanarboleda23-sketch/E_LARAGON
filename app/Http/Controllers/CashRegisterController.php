@@ -433,6 +433,48 @@ class CashRegisterController extends Controller
             $cashRegisterSession->notes = $data['notes'] ?? null;
             $cashRegisterSession->status = 'closed';
             $cashRegisterSession->closed_by = auth()->id();
+
+            $cashAccount = ChartOfAccount::query()
+                ->where('active', true)
+                ->where('allows_posting', true)
+                ->where('code', 'like', '1105%')
+                ->orderBy('code')
+                ->first();
+
+            if (abs($cashRegisterSession->difference) >= 0.01 && $cashAccount) {
+                $counterCode = $cashRegisterSession->difference > 0 ? '4280' : '5195';
+                $counterAccount = ChartOfAccount::query()
+                    ->where('active', true)
+                    ->where('allows_posting', true)
+                    ->where('code', 'like', $counterCode.'%')
+                    ->orderBy('code')
+                    ->first();
+
+                if ($counterAccount) {
+                    $adjustment = abs($cashRegisterSession->difference);
+                    $lines = $cashRegisterSession->difference > 0
+                        ? collect([
+                            ['chart_of_account_id' => $cashAccount->id, 'detail' => 'Sobrante de caja', 'debit' => $adjustment, 'credit' => 0],
+                            ['chart_of_account_id' => $counterAccount->id, 'detail' => 'Legalización sobrante arqueo', 'debit' => 0, 'credit' => $adjustment],
+                        ])
+                        : collect([
+                            ['chart_of_account_id' => $counterAccount->id, 'detail' => 'Faltante de caja', 'debit' => $adjustment, 'credit' => 0],
+                            ['chart_of_account_id' => $cashAccount->id, 'detail' => 'Legalización faltante arqueo', 'debit' => 0, 'credit' => $adjustment],
+                        ]);
+
+                    $voucher = $this->accountingEntryService->post([
+                        'voucher_type' => 'ajuste_contable',
+                        'consecutive' => 'ARQ-'.$cashRegisterSession->opened_at->format('YmdHis'),
+                        'voucher_date' => $cashRegisterSession->closed_at,
+                        'third_party' => 'Caja',
+                        'description' => 'Legalización del cierre de '.$cashRegisterSession->fund_type,
+                    ], $lines);
+                    $cashRegisterSession->accounting_voucher_id = $voucher->id;
+                }
+            }
+
+            $cashRegisterSession->legalized_at = now();
+            $cashRegisterSession->legalized_by = auth()->id();
             $cashRegisterSession->save();
         });
         $cashRegisterSession->refresh();
@@ -953,6 +995,26 @@ class CashRegisterController extends Controller
         $stop->update(['sale_id' => null, 'payment_action' => null, 'collected_amount' => 0, 'payment_method' => null]);
 
         return back()->with('success', 'Factura retirada del lote; la factura y el inventario no fueron modificados.');
+    }
+
+    public function attachInvoice(Request $request, DeliveryRoute $route): RedirectResponse
+    {
+        $data = $request->validate([
+            'sale_id' => ['required', 'integer', 'exists:sales,id'],
+        ]);
+
+        $sale = Sale::query()->findOrFail($data['sale_id']);
+        abort_if(DeliveryStop::query()->where('sale_id', $sale->id)->exists(), 422, 'Esta factura ya está asignada a un lote.');
+
+        $route->stops()->create([
+            'company_id' => $route->company_id,
+            'sale_id' => $sale->id,
+            'sequence' => (int) $route->stops()->max('sequence') + 1,
+            'customer_name' => $sale->customer_name,
+            'address' => 'Por confirmar',
+        ]);
+
+        return back()->with('success', 'Factura '.$sale->invoice_number.' anexada al lote sin afectar el inventario.');
     }
 
     public function returnProducts(Request $request, DeliveryStop $stop): RedirectResponse

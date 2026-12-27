@@ -37,7 +37,12 @@ class ColombianPayrollRates
 
     public static function overtimeValue(string $kind, float $hourValue): float
     {
-        $factor = match ($kind) {
+        return round($hourValue * self::overtimeFactor($kind), 2);
+    }
+
+    public static function overtimeFactor(string $kind): float
+    {
+        return match ($kind) {
             'hed' => 1.25,
             'hen' => 1.75,
             'hedf' => 2.00,
@@ -47,8 +52,6 @@ class ColombianPayrollRates
             'rnfd' => 2.50,
             default => 1.25,
         };
-
-        return round($hourValue * $factor, 2);
     }
 
     public static function serviceBonus(float $monthlySalary, float $days): float

@@ -98,21 +98,23 @@ class PayrollController extends Controller
                     $amount = 0.0;
                     $label = $type;
                     if (in_array($type, ['hed', 'hen', 'hedf', 'henf', 'rn', 'rd', 'rnfd'], true)) {
-                        $amount = round(ColombianPayrollRates::overtimeValue($type, $hourValue) * (float) ($concept['hours'] ?? 0), 2);
+                        $factor = ColombianPayrollRates::overtimeFactor($type);
+                        $amount = round($hourValue * $factor * (float) ($concept['hours'] ?? 0), 2);
                         $label = match ($type) {
                             'hed' => 'Hora extra diurna', 'hen' => 'Hora extra nocturna',
                             'hedf' => 'Hora extra dominical/festiva diurna', 'henf' => 'Hora extra dominical/festiva nocturna',
                             'rn' => 'Recargo nocturno', 'rd' => 'Recargo dominical/festivo diurno',
                             'rnfd' => 'Recargo nocturno dominical/festivo', default => $type,
                         };
+                        $label .= ' ('.number_format($factor * 100, 0).'% del valor hora)';
                         $overtimeEarnings += $amount;
                     } elseif ($type === 'service_bonus') {
                         $amount = ColombianPayrollRates::serviceBonus($salary, (float) ($concept['days'] ?? 0));
-                        $label = 'Prima de servicios';
+                        $label = 'Prima de servicios (salario × días ÷ 360)';
                         $bonusEarnings += $amount;
                     } elseif (in_array($type, ['vacation_enjoyed', 'vacation_compensated'], true)) {
                         $amount = ColombianPayrollRates::vacationValue($salary, (float) ($concept['days'] ?? 0));
-                        $label = $type === 'vacation_enjoyed' ? 'Vacaciones disfrutadas' : 'Vacaciones compensadas';
+                        $label = ($type === 'vacation_enjoyed' ? 'Vacaciones disfrutadas' : 'Vacaciones compensadas').' (salario × días ÷ 720)';
                         $vacationEarnings += $amount;
                     } elseif ($type === 'transport') {
                         $amount = $salary <= 2 * $minimumWage ? $transportAllowance : 0;
@@ -155,10 +157,25 @@ class PayrollController extends Controller
                 $employerCost = $grossSalary + $healthEmployer + $pensionEmployer + $arlEmployer + $parafiscals + $severance + $bonusProvision + $vacationProvision;
 
                 $deductionsBreakdown = array_merge([
-                    ['concept' => 'Salud (4%)', 'amount' => $healthEmployee],
-                    ['concept' => 'Pensión (4%)', 'amount' => $pensionEmployee],
-                    ['concept' => 'Fondo de solidaridad', 'amount' => $solidarity],
+                    ['concept' => 'Salud empleado (4%)', 'amount' => $healthEmployee],
+                    ['concept' => 'Pensión empleado (4%)', 'amount' => $pensionEmployee],
+                    ['concept' => 'Fondo de solidaridad pensional (1%, aplica desde 4 SMLV)', 'amount' => $solidarity],
                 ], $deductionsBreakdown);
+
+                $employerContributionsBreakdown = [
+                    ['concept' => 'Salud empleador (8.5%)', 'amount' => $healthEmployer],
+                    ['concept' => 'Pensión empleador (12%)', 'amount' => $pensionEmployer],
+                    ['concept' => 'ARL clase '.$riskClass.' ('.number_format(ColombianPayrollRates::arlRate($riskClass) * 100, 3).'%)', 'amount' => $arlEmployer],
+                    ['concept' => 'SENA (2%)', 'amount' => $sena],
+                    ['concept' => 'ICBF (3%)', 'amount' => $icbf],
+                    ['concept' => 'Caja de compensación (4%)', 'amount' => $compensationFund],
+                ];
+
+                $provisionsBreakdown = [
+                    ['concept' => 'Provisión cesantías (8.33%, 1/12 del salario)', 'amount' => $severance],
+                    ['concept' => 'Provisión prima de servicios (8.33%, 1/12 del salario)', 'amount' => $bonusProvision],
+                    ['concept' => 'Provisión vacaciones (4.17%)', 'amount' => $vacationProvision],
+                ];
 
                 PayrollLine::create([
                     'payroll_run_id' => $run->id,
@@ -175,6 +192,8 @@ class PayrollController extends Controller
                     'liquidation_concepts' => [
                         'earnings' => $earningsBreakdown,
                         'deductions' => $deductionsBreakdown,
+                        'employer_contributions' => $employerContributionsBreakdown,
+                        'provisions' => $provisionsBreakdown,
                     ],
                     'health_employee' => $healthEmployee,
                     'pension_employee' => $pensionEmployee,

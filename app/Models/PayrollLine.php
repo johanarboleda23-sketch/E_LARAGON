@@ -14,8 +14,7 @@ class PayrollLine extends Model
     protected function casts(): array
     {
         return [
-            'earnings_breakdown' => 'array',
-            'deductions_breakdown' => 'array',
+            'liquidation_concepts' => 'array',
         ];
     }
 

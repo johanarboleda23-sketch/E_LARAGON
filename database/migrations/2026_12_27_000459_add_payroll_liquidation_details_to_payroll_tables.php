@@ -11,27 +11,47 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('payroll_runs', function (Blueprint $table) {
-            $table->date('period_start')->nullable()->after('payment_date');
-            $table->date('period_end')->nullable()->after('period_start');
-        });
+        if (! Schema::hasColumn('payroll_runs', 'period_start')) {
+            Schema::table('payroll_runs', fn (Blueprint $table) => $table->date('period_start')->nullable()->after('payment_date'));
+        }
+        if (! Schema::hasColumn('payroll_runs', 'period_end')) {
+            Schema::table('payroll_runs', fn (Blueprint $table) => $table->date('period_end')->nullable()->after('period_start'));
+        }
+        if (! Schema::hasColumn('payroll_runs', 'worked_days')) {
+            Schema::table('payroll_runs', fn (Blueprint $table) => $table->decimal('worked_days', 5, 2)->default(30));
+        }
+        if (! Schema::hasColumn('payroll_runs', 'liquidation_settings')) {
+            Schema::table('payroll_runs', fn (Blueprint $table) => $table->json('liquidation_settings')->nullable());
+        }
 
-        Schema::table('payroll_lines', function (Blueprint $table) {
-            $table->decimal('worked_days', 5, 2)->default(30)->after('salary');
-            $table->decimal('basic_salary', 15, 2)->default(0)->after('worked_days');
-            $table->decimal('overtime_earnings', 15, 2)->default(0)->after('basic_salary');
-            $table->decimal('bonus_earnings', 15, 2)->default(0)->after('overtime_earnings');
-            $table->decimal('vacation_earnings', 15, 2)->default(0)->after('bonus_earnings');
-            $table->decimal('other_earnings', 15, 2)->default(0)->after('vacation_earnings');
-            $table->decimal('other_deductions', 15, 2)->default(0)->after('other_earnings');
-            $table->json('earnings_breakdown')->nullable()->after('other_deductions');
-            $table->json('deductions_breakdown')->nullable()->after('earnings_breakdown');
-        });
+        if (! Schema::hasColumn('payroll_lines', 'worked_days')) {
+            Schema::table('payroll_lines', fn (Blueprint $table) => $table->decimal('worked_days', 5, 2)->default(30)->after('salary'));
+        }
+        foreach ([
+            'ordinary_salary' => 'decimal(15,2)',
+            'overtime_total' => 'decimal(15,2)',
+            'allowances_total' => 'decimal(15,2)',
+            'prima_provision' => 'decimal(15,2)',
+            'vacation_paid' => 'decimal(15,2)',
+            'other_earnings' => 'decimal(15,2)',
+            'other_deductions' => 'decimal(15,2)',
+        ] as $column => $type) {
+            if (! Schema::hasColumn('payroll_lines', $column)) {
+                Schema::table('payroll_lines', function (Blueprint $table) use ($column) {
+                    $table->decimal($column, 15, 2)->default(0);
+                });
+            }
+        }
+        if (! Schema::hasColumn('payroll_lines', 'liquidation_concepts')) {
+            Schema::table('payroll_lines', fn (Blueprint $table) => $table->json('liquidation_concepts')->nullable());
+        }
 
-        Schema::table('companies', function (Blueprint $table) {
-            $table->decimal('payroll_minimum_wage', 15, 2)->default(1750905)->after('name');
-            $table->decimal('payroll_transport_allowance', 15, 2)->default(200000)->after('payroll_minimum_wage');
-        });
+        if (! Schema::hasColumn('companies', 'payroll_minimum_wage')) {
+            Schema::table('companies', fn (Blueprint $table) => $table->decimal('payroll_minimum_wage', 15, 2)->default(1750905)->after('name'));
+        }
+        if (! Schema::hasColumn('companies', 'payroll_transport_allowance')) {
+            Schema::table('companies', fn (Blueprint $table) => $table->decimal('payroll_transport_allowance', 15, 2)->default(200000)->after('payroll_minimum_wage'));
+        }
     }
 
     /**
@@ -39,20 +59,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('payroll_runs', function (Blueprint $table) {
-            $table->dropColumn(['period_start', 'period_end']);
-        });
-
-        Schema::table('payroll_lines', function (Blueprint $table) {
-            $table->dropColumn([
-                'worked_days', 'basic_salary', 'overtime_earnings', 'bonus_earnings',
-                'vacation_earnings', 'other_earnings', 'other_deductions',
-                'earnings_breakdown', 'deductions_breakdown',
-            ]);
-        });
-
-        Schema::table('companies', function (Blueprint $table) {
-            $table->dropColumn(['payroll_minimum_wage', 'payroll_transport_allowance']);
-        });
+        // Intentionally non-destructive. These columns may have been created by
+        // a previous payroll version and are shared by existing liquidations.
     }
 };

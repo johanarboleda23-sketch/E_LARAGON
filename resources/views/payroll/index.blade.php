@@ -102,13 +102,14 @@
                                 <thead class="bg-[#192522] text-xs uppercase text-white"><tr><th class="p-3">Empleado</th><th class="p-3">Salario mensual</th><th class="p-3">Días</th><th class="p-3">Conceptos devengados y deducciones</th><th class="p-3 text-right">Subtotal</th></tr></thead>
                                 <tbody class="divide-y divide-[#e6ede8]">
                                     @forelse($employees as $index => $employee)
-                                        <tr class="payroll-employee" data-index="{{ $index }}">
+                                        <tr class="payroll-employee" data-index="{{ $index }}" data-third-party-id="{{ $employee->id }}" data-employee-name="{{ $employee->name }}">
                                             <td class="p-3 align-top font-semibold text-[#192522]">{{ $employee->name }}<input type="hidden" name="employees[{{ $index }}][third_party_id]" value="{{ $employee->id }}"></td>
                                             <td class="p-3 align-top"><input name="employees[{{ $index }}][salary]" type="number" min="0" step="0.01" required value="{{ $employee->contracts->first()?->salary ?: '' }}" class="payroll-salary w-32 rounded-lg border-[#cbd6cf] text-sm"></td>
                                             <td class="p-3 align-top"><input name="employees[{{ $index }}][worked_days]" type="number" min="0" max="31" step="0.5" value="30" class="payroll-days w-20 rounded-lg border-[#cbd6cf] text-sm"></td>
                                             <td class="p-3 align-top">
-                                                <div class="concept-list grid gap-2"></div>
-                                                <button type="button" class="add-payroll-concept mt-2 rounded-lg border border-[#cbd6cf] px-3 py-2 text-xs font-bold text-[#227c70]">+ Agregar concepto</button>
+                                                <div class="concept-list hidden"></div>
+                                                <p class="concept-summary text-xs text-[#71807a]">Sin conceptos adicionales.</p>
+                                                <button type="button" class="open-concept-dialog mt-2 rounded-lg border border-[#cbd6cf] px-3 py-2 text-xs font-bold text-[#227c70]">⚙ Liquidar conceptos</button>
                                             </td>
                                             <td class="p-3 align-top text-right"><strong class="payroll-subtotal text-lg text-[#192522]">$0.00</strong><p class="mt-1 text-[10px] text-[#71807a]">Neto estimado</p></td>
                                         </tr>
@@ -120,65 +121,347 @@
                         </div>
                         <button @disabled($employees->isEmpty()) class="mt-5 rounded-lg bg-[#227c70] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#1b655c] disabled:cursor-not-allowed disabled:opacity-50">Calcular automáticamente</button>
                     </form>
+
+                    <dialog id="payroll-concept-dialog" class="w-full max-w-2xl rounded-xl p-0 shadow-xl backdrop:bg-black/50">
+                        <div class="max-h-[85vh] overflow-y-auto p-6">
+                            <div class="flex items-center justify-between gap-4 border-b border-[#e6ede8] pb-3">
+                                <div>
+                                    <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#d96b4c]">Liquidar conceptos</p>
+                                    <h3 id="concept-dialog-employee-name" class="mt-0.5 text-lg font-black text-[#192522]"></h3>
+                                </div>
+                                <button type="button" class="concept-dialog-close rounded-lg border border-[#cbd6cf] px-3 py-1.5 text-xs font-bold text-[#52635b]">Cerrar ✕</button>
+                            </div>
+
+                            <div class="mt-4 rounded-lg bg-[#f8faf8] p-3 text-sm">
+                                <div class="flex items-center justify-between"><span class="font-bold text-[#192522]">Sueldo básico</span><strong id="concept-dialog-basic">$0.00</strong></div>
+                                <label class="mt-2 flex items-center justify-between gap-2 border-t border-[#e6ede8] pt-2 text-xs font-bold text-[#52635b]">
+                                    <span class="flex items-center gap-2"><input type="checkbox" id="concept-dialog-transport" class="rounded"> Auxilio de transporte</span>
+                                    <strong id="concept-dialog-transport-amount">$0.00</strong>
+                                </label>
+                            </div>
+
+                            <div class="mt-4">
+                                <h4 class="text-[11px] font-bold uppercase tracking-[0.1em] text-[#71807a]">Horas extra y recargos nocturnos</h4>
+                                <div id="concept-dialog-overtime-list" class="mt-2 grid gap-2"></div>
+                                <button type="button" id="concept-dialog-add-overtime" class="mt-2 rounded-lg border border-[#cbd6cf] px-3 py-1.5 text-xs font-bold text-[#227c70]">+ Agregar hora extra / recargo</button>
+                            </div>
+
+                            <div class="mt-4 grid gap-3 sm:grid-cols-2">
+                                <div class="rounded-lg border border-[#d7dfd8] p-3">
+                                    <label class="text-xs font-bold text-[#52635b]">Vacaciones
+                                        <select id="concept-dialog-vacation-type" class="mt-1 w-full rounded border-[#cbd6cf] text-sm">
+                                            <option value="">No aplica</option>
+                                            <option value="vacation_enjoyed">Vacaciones disfrutadas</option>
+                                            <option value="vacation_compensated">Vacaciones compensadas</option>
+                                        </select>
+                                    </label>
+                                    <label class="mt-2 block text-xs font-bold text-[#52635b]">Días<input id="concept-dialog-vacation-days" type="number" min="0" step="0.5" class="mt-1 w-full rounded border-[#cbd6cf] text-sm"></label>
+                                    <p class="mt-1 text-xs text-[#71807a]">Valor: <strong id="concept-dialog-vacation-amount">$0.00</strong></p>
+                                </div>
+                                <div class="rounded-lg border border-[#d7dfd8] p-3">
+                                    <label class="text-xs font-bold text-[#52635b]">Prima de servicios · días<input id="concept-dialog-bonus-days" type="number" min="0" step="0.5" class="mt-1 w-full rounded border-[#cbd6cf] text-sm"></label>
+                                    <p class="mt-1 text-xs text-[#71807a]">Valor: <strong id="concept-dialog-bonus-amount">$0.00</strong></p>
+                                </div>
+                            </div>
+
+                            <div class="mt-4 rounded-lg border border-[#d7dfd8] p-3">
+                                <h4 class="text-[11px] font-bold uppercase tracking-[0.1em] text-[#71807a]">Otros devengos y deducciones</h4>
+                                <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                                    <label class="text-xs font-bold text-[#52635b]">Otro devengo<input id="concept-dialog-other-earning" type="number" min="0" step="0.01" class="mt-1 w-full rounded border-[#cbd6cf] text-sm" placeholder="$0.00"></label>
+                                    <label class="text-xs font-bold text-[#52635b]">Otra deducción<input id="concept-dialog-other-deduction" type="number" min="0" step="0.01" class="mt-1 w-full rounded border-[#cbd6cf] text-sm" placeholder="$0.00"></label>
+                                </div>
+                            </div>
+
+                            <div class="mt-4 rounded-lg border border-[#d7dfd8] p-3">
+                                <h4 class="text-[11px] font-bold uppercase tracking-[0.1em] text-[#71807a]">Deducciones de ley (automáticas)</h4>
+                                <div class="mt-2 grid gap-1 text-xs text-[#52635b]">
+                                    <div class="flex justify-between"><span>Salud empleado (4%)</span><strong id="concept-dialog-health">$0.00</strong></div>
+                                    <div class="flex justify-between"><span>Pensión empleado (4%)</span><strong id="concept-dialog-pension">$0.00</strong></div>
+                                </div>
+                            </div>
+
+                            <div class="mt-4 rounded-lg border border-[#d7dfd8] p-3">
+                                <h4 class="text-[11px] font-bold uppercase tracking-[0.1em] text-[#71807a]">Préstamo a empleado</h4>
+                                <div class="mt-2 grid gap-2 sm:grid-cols-[1fr_160px]">
+                                    <select id="concept-dialog-loan-select" class="rounded border-[#cbd6cf] text-sm"><option value="">Sin préstamo pendiente</option></select>
+                                    <input id="concept-dialog-loan-amount" type="number" min="0" step="0.01" placeholder="Monto a descontar" class="rounded border-[#cbd6cf] text-sm">
+                                </div>
+                                <details class="mt-2">
+                                    <summary class="cursor-pointer text-xs font-bold text-[#227c70]">+ Registrar nuevo préstamo</summary>
+                                    <div class="mt-2 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                                        <input id="concept-dialog-new-loan-amount" type="number" min="1" step="0.01" placeholder="Monto prestado" class="rounded border-[#cbd6cf] text-sm">
+                                        <input id="concept-dialog-new-loan-description" type="text" maxlength="255" placeholder="Descripción (opcional)" class="rounded border-[#cbd6cf] text-sm">
+                                        <button type="button" id="concept-dialog-new-loan-save" class="rounded bg-[#192522] px-3 py-1.5 text-xs font-bold text-white">Guardar préstamo</button>
+                                    </div>
+                                </details>
+                            </div>
+
+                            <div class="mt-5 flex items-center justify-between gap-3 border-t border-[#e6ede8] pt-4">
+                                <p class="text-sm">Neto estimado: <strong id="concept-dialog-net" class="text-lg text-[#227c70]">$0.00</strong></p>
+                                <button type="button" id="concept-dialog-save" class="rounded-lg bg-[#227c70] px-5 py-2.5 text-sm font-bold text-white">Guardar conceptos</button>
+                            </div>
+                        </div>
+                    </dialog>
+
                     <script>
                         document.addEventListener('DOMContentLoaded', () => {
-                            const factors = { hed: 1.25, hen: 1.75, hedf: 2.00, henf: 2.50, rn: 1.35, rd: 1.75, rnfd: 2.50 };
-                            const concepts = {
-                                hed: 'Hora extra diurna', hen: 'Hora extra nocturna', hedf: 'Hora extra dominical/festiva diurna', henf: 'Hora extra dominical/festiva nocturna',
-                                rn: 'Recargo nocturno', rd: 'Recargo dominical/festivo diurno', rnfd: 'Recargo nocturno dominical/festivo',
-                                service_bonus: 'Prima', vacation_enjoyed: 'Vacaciones disfrutadas', vacation_compensated: 'Vacaciones compensadas',
-                                transport: 'Auxilio de transporte', other_earning: 'Otro devengo', other_deduction: 'Otra deducción'
+                            const overtimeFactors = { hed: 1.25, hen: 1.75, hedf: 2.00, henf: 2.50, rn: 1.35, rd: 1.75, rnfd: 2.50 };
+                            const overtimeLabels = {
+                                hed: 'Hora extra diurna (125%)', hen: 'Hora extra nocturna (175%)',
+                                hedf: 'Hora extra dominical/festiva diurna (200%)', henf: 'Hora extra dominical/festiva nocturna (250%)',
+                                rn: 'Recargo nocturno (135%)', rd: 'Recargo dominical/festivo diurno (175%)', rnfd: 'Recargo nocturno dominical/festivo (250%)',
                             };
-                            document.querySelectorAll('.payroll-employee').forEach((row) => {
-                                row.querySelector('.add-payroll-concept').addEventListener('click', () => addConcept(row));
-                                row.addEventListener('input', () => calculateRow(row));
-                                row.addEventListener('change', (event) => {
-                                    if (event.target.matches('.concept-type')) toggleConceptFields(event.target.closest('.concept-row'));
-                                    calculateRow(row);
-                                });
+                            const minimumWage = {{ (float) $minimumWage }};
+                            const transportAllowanceValue = {{ (float) $transportAllowance }};
+                            const loansIndexUrl = @json(route('payroll.loans.index'));
+                            const loansStoreUrl = @json(route('payroll.loans.store'));
+                            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+
+                            const dialog = document.getElementById('payroll-concept-dialog');
+                            const overtimeList = document.getElementById('concept-dialog-overtime-list');
+                            let currentRow = null;
+                            let overtimeEntries = [];
+
+                            document.querySelectorAll('.open-concept-dialog').forEach((button) => {
+                                button.addEventListener('click', () => openDialogForRow(button.closest('.payroll-employee')));
                             });
-                            function addConcept(row) {
-                                const list = row.querySelector('.concept-list');
-                                const index = list.children.length;
-                                const employeeIndex = row.dataset.index;
-                                const conceptRow = document.createElement('div');
-                                conceptRow.className = 'concept-row grid gap-2 rounded-lg border border-[#d7dfd8] p-2 sm:grid-cols-[150px_70px_70px_90px_auto]';
-                                conceptRow.innerHTML = `<select name="employees[${employeeIndex}][concepts][${index}][type]" class="concept-type rounded border-[#cbd6cf] text-xs" required><option value="">Concepto</option>${Object.entries(concepts).map(([key,label]) => `<option value="${key}">${label}</option>`).join('')}</select><input name="employees[${employeeIndex}][concepts][${index}][hours]" type="number" min="0" step="0.25" placeholder="Horas" class="concept-hours hidden rounded border-[#cbd6cf] text-xs"><input name="employees[${employeeIndex}][concepts][${index}][days]" type="number" min="0" step="0.5" placeholder="Días" class="concept-days hidden rounded border-[#cbd6cf] text-xs"><input name="employees[${employeeIndex}][concepts][${index}][amount]" type="number" step="0.01" placeholder="Valor" class="concept-amount hidden rounded border-[#cbd6cf] text-xs"><button type="button" class="remove-concept text-xs font-bold text-red-600">Quitar</button>`;
-                                conceptRow.querySelector('.remove-concept').addEventListener('click', () => { conceptRow.remove(); calculateRow(row); });
-                                list.appendChild(conceptRow);
+                            document.querySelectorAll('.concept-dialog-close').forEach((button) => {
+                                button.addEventListener('click', () => dialog.close());
+                            });
+                            document.getElementById('concept-dialog-add-overtime').addEventListener('click', () => {
+                                overtimeEntries.push({ type: '', hours: 0 });
+                                renderOvertimeEntries();
+                            });
+                            ['concept-dialog-transport', 'concept-dialog-vacation-type', 'concept-dialog-vacation-days', 'concept-dialog-bonus-days', 'concept-dialog-other-earning', 'concept-dialog-other-deduction', 'concept-dialog-loan-amount'].forEach((id) => {
+                                document.getElementById(id).addEventListener('input', recalculateDialog);
+                                document.getElementById(id).addEventListener('change', recalculateDialog);
+                            });
+                            document.getElementById('concept-dialog-save').addEventListener('click', saveDialogToRow);
+                            document.getElementById('concept-dialog-new-loan-save').addEventListener('click', saveNewLoan);
+
+                            function openDialogForRow(row) {
+                                currentRow = row;
+                                document.getElementById('concept-dialog-employee-name').textContent = row.dataset.employeeName;
+                                overtimeEntries = JSON.parse(row.dataset.overtimeEntries || '[]');
+                                document.getElementById('concept-dialog-transport').checked = row.dataset.transport === '1' || (row.dataset.transport === undefined && isTransportEligible());
+                                document.getElementById('concept-dialog-vacation-type').value = row.dataset.vacationType || '';
+                                document.getElementById('concept-dialog-vacation-days').value = row.dataset.vacationDays || '';
+                                document.getElementById('concept-dialog-bonus-days').value = row.dataset.bonusDays || '';
+                                document.getElementById('concept-dialog-other-earning').value = row.dataset.otherEarning || '';
+                                document.getElementById('concept-dialog-other-deduction').value = row.dataset.otherDeduction || '';
+                                document.getElementById('concept-dialog-loan-amount').value = row.dataset.loanAmount || '';
+                                renderOvertimeEntries();
+                                loadLoans(row.dataset.thirdPartyId, row.dataset.loanId || '');
+                                recalculateDialog();
+                                dialog.showModal();
                             }
-                            function toggleConceptFields(conceptRow) {
-                                const type = conceptRow.querySelector('.concept-type').value;
-                                const overtime = ['hed','hen','hedf','henf','rn','rd','rnfd'].includes(type);
-                                const days = ['service_bonus','vacation_enjoyed','vacation_compensated'].includes(type);
-                                const amount = ['other_earning','other_deduction'].includes(type);
-                                conceptRow.querySelector('.concept-hours').classList.toggle('hidden', !overtime);
-                                conceptRow.querySelector('.concept-days').classList.toggle('hidden', !days);
-                                conceptRow.querySelector('.concept-amount').classList.toggle('hidden', !amount);
+
+                            function isTransportEligible() {
+                                const salary = Number(currentRow?.querySelector('.payroll-salary')?.value || 0);
+                                return salary > 0 && salary <= 2 * minimumWage;
                             }
-                            function calculateRow(row) {
-                                const salary = Number(row.querySelector('.payroll-salary').value || 0);
-                                const days = Number(row.querySelector('.payroll-days').value || 0);
-                                const base = salary / 30 * days;
-                                const hourValue = (salary / 30 * (days / 30)) / 8;
-                                let gross = base;
-                                let deductions = 0;
-                                row.querySelectorAll('.concept-row').forEach((conceptRow) => {
-                                    const type = conceptRow.querySelector('.concept-type').value;
-                                    if (factors[type]) gross += hourValue * factors[type] * Number(conceptRow.querySelector('.concept-hours').value || 0);
-                                    if (type === 'service_bonus') gross += salary * Number(conceptRow.querySelector('.concept-days').value || 0) / 360;
-                                    if (['vacation_enjoyed','vacation_compensated'].includes(type)) gross += salary * Number(conceptRow.querySelector('.concept-days').value || 0) / 720;
-                                    if (type === 'transport' && salary <= 3501810) gross += 200000;
-                                    if (type === 'other_earning') gross += Number(conceptRow.querySelector('.concept-amount').value || 0);
-                                    if (type === 'other_deduction') deductions += Number(conceptRow.querySelector('.concept-amount').value || 0);
+
+                            function renderOvertimeEntries() {
+                                overtimeList.innerHTML = '';
+                                overtimeEntries.forEach((entry, index) => {
+                                    const entryRow = document.createElement('div');
+                                    entryRow.className = 'grid gap-2 rounded-lg border border-[#d7dfd8] p-2 sm:grid-cols-[1fr_90px_auto]';
+                                    entryRow.innerHTML = `<select class="overtime-type rounded border-[#cbd6cf] text-xs"><option value="">Tipo</option>${Object.entries(overtimeLabels).map(([key, label]) => `<option value="${key}" ${entry.type === key ? 'selected' : ''}>${label}</option>`).join('')}</select><input type="number" min="0" step="0.25" placeholder="Horas" class="overtime-hours rounded border-[#cbd6cf] text-xs" value="${entry.hours || ''}"><button type="button" class="remove-overtime text-xs font-bold text-red-600">Quitar</button>`;
+                                    entryRow.querySelector('.overtime-type').addEventListener('change', (event) => { overtimeEntries[index].type = event.target.value; recalculateDialog(); });
+                                    entryRow.querySelector('.overtime-hours').addEventListener('input', (event) => { overtimeEntries[index].hours = Number(event.target.value || 0); recalculateDialog(); });
+                                    entryRow.querySelector('.remove-overtime').addEventListener('click', () => { overtimeEntries.splice(index, 1); renderOvertimeEntries(); recalculateDialog(); });
+                                    overtimeList.appendChild(entryRow);
                                 });
-                                deductions += gross * 0.08;
-                                const net = gross - deductions;
-                                row.querySelector('.payroll-subtotal').textContent = '$' + net.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
                             }
+
+                            function loadLoans(thirdPartyId, selectedLoanId) {
+                                const select = document.getElementById('concept-dialog-loan-select');
+                                select.innerHTML = '<option value="">Sin préstamo pendiente</option>';
+                                if (!thirdPartyId) return;
+                                fetch(`${loansIndexUrl}?third_party_id=${thirdPartyId}`, { headers: { 'Accept': 'application/json' } })
+                                    .then((response) => response.json())
+                                    .then((data) => {
+                                        (data.loans || []).forEach((loan) => {
+                                            const option = document.createElement('option');
+                                            option.value = loan.id;
+                                            option.textContent = `Saldo $${Number(loan.balance).toLocaleString('es-CO', { minimumFractionDigits: 2 })}${loan.description ? ' · ' + loan.description : ''}`;
+                                            option.dataset.balance = loan.balance;
+                                            if (String(loan.id) === String(selectedLoanId)) option.selected = true;
+                                            select.appendChild(option);
+                                        });
+                                    });
+                            }
+
+                            function saveNewLoan() {
+                                const amount = Number(document.getElementById('concept-dialog-new-loan-amount').value || 0);
+                                const description = document.getElementById('concept-dialog-new-loan-description').value;
+                                if (!currentRow || amount <= 0) return;
+                                fetch(loansStoreUrl, {
+                                    method: 'POST',
+                                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+                                    body: JSON.stringify({ third_party_id: currentRow.dataset.thirdPartyId, amount, description }),
+                                })
+                                    .then((response) => response.json())
+                                    .then((data) => {
+                                        document.getElementById('concept-dialog-new-loan-amount').value = '';
+                                        document.getElementById('concept-dialog-new-loan-description').value = '';
+                                        loadLoans(currentRow.dataset.thirdPartyId, data.loan?.id);
+                                    });
+                            }
+
+                            function recalculateDialog() {
+                                if (!currentRow) return;
+                                const salary = Number(currentRow.querySelector('.payroll-salary').value || 0);
+                                const days = Number(currentRow.querySelector('.payroll-days').value || 30);
+                                const basic = salary / 30 * days;
+                                const hourValue = (salary / 30 * (days / 30)) / 8;
+                                document.getElementById('concept-dialog-basic').textContent = formatMoney(basic);
+
+                                const transportChecked = document.getElementById('concept-dialog-transport').checked;
+                                const transportAmount = transportChecked && isTransportEligible() ? transportAllowanceValue : 0;
+                                document.getElementById('concept-dialog-transport-amount').textContent = formatMoney(transportAmount);
+
+                                let overtimeTotal = 0;
+                                overtimeEntries.forEach((entry) => {
+                                    if (overtimeFactors[entry.type]) overtimeTotal += hourValue * overtimeFactors[entry.type] * (entry.hours || 0);
+                                });
+
+                                const vacationType = document.getElementById('concept-dialog-vacation-type').value;
+                                const vacationDays = Number(document.getElementById('concept-dialog-vacation-days').value || 0);
+                                const vacationAmount = vacationType && vacationDays > 0 ? salary * vacationDays / 720 : 0;
+                                document.getElementById('concept-dialog-vacation-amount').textContent = formatMoney(vacationAmount);
+
+                                const bonusDays = Number(document.getElementById('concept-dialog-bonus-days').value || 0);
+                                const bonusAmount = bonusDays > 0 ? salary * bonusDays / 360 : 0;
+                                document.getElementById('concept-dialog-bonus-amount').textContent = formatMoney(bonusAmount);
+
+                                const otherEarning = Number(document.getElementById('concept-dialog-other-earning').value || 0);
+                                const otherDeduction = Number(document.getElementById('concept-dialog-other-deduction').value || 0);
+                                const loanSelect = document.getElementById('concept-dialog-loan-select');
+                                const loanBalance = Number(loanSelect.options[loanSelect.selectedIndex]?.dataset.balance || 0);
+                                const loanAmountInput = document.getElementById('concept-dialog-loan-amount');
+                                if (loanBalance && Number(loanAmountInput.value || 0) > loanBalance) loanAmountInput.value = loanBalance;
+                                const loanAmount = loanSelect.value ? Number(loanAmountInput.value || 0) : 0;
+
+                                const gross = basic + transportAmount + overtimeTotal + vacationAmount + bonusAmount + otherEarning;
+                                const healthEmployee = gross * 0.04;
+                                const pensionEmployee = gross * 0.04;
+                                document.getElementById('concept-dialog-health').textContent = formatMoney(healthEmployee);
+                                document.getElementById('concept-dialog-pension').textContent = formatMoney(pensionEmployee);
+
+                                const net = gross - healthEmployee - pensionEmployee - otherDeduction - loanAmount;
+                                document.getElementById('concept-dialog-net').textContent = formatMoney(net);
+                            }
+
+                            function formatMoney(value) {
+                                return '$' + Number(value || 0).toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                            }
+
+                            function saveDialogToRow() {
+                                if (!currentRow) return;
+                                const employeeIndex = currentRow.dataset.index;
+                                const list = currentRow.querySelector('.concept-list');
+                                list.innerHTML = '';
+                                let conceptIndex = 0;
+                                const summaryParts = [];
+
+                                function addConcept(type, fields) {
+                                    list.insertAdjacentHTML('beforeend', `<input type="hidden" name="employees[${employeeIndex}][concepts][${conceptIndex}][type]" value="${type}">`);
+                                    Object.entries(fields || {}).forEach(([field, value]) => {
+                                        list.insertAdjacentHTML('beforeend', `<input type="hidden" name="employees[${employeeIndex}][concepts][${conceptIndex}][${field}]" value="${value}">`);
+                                    });
+                                    conceptIndex++;
+                                }
+
+                                const transportChecked = document.getElementById('concept-dialog-transport').checked;
+                                currentRow.dataset.transport = transportChecked ? '1' : '0';
+                                if (transportChecked && isTransportEligible()) {
+                                    addConcept('transport', {});
+                                    summaryParts.push('Auxilio de transporte');
+                                }
+
+                                overtimeEntries = overtimeEntries.filter((entry) => entry.type && entry.hours > 0);
+                                currentRow.dataset.overtimeEntries = JSON.stringify(overtimeEntries);
+                                overtimeEntries.forEach((entry) => {
+                                    addConcept(entry.type, { hours: entry.hours });
+                                });
+                                if (overtimeEntries.length) summaryParts.push(overtimeEntries.length + ' hora(s) extra/recargo');
+
+                                const vacationType = document.getElementById('concept-dialog-vacation-type').value;
+                                const vacationDays = Number(document.getElementById('concept-dialog-vacation-days').value || 0);
+                                currentRow.dataset.vacationType = vacationType;
+                                currentRow.dataset.vacationDays = vacationDays || '';
+                                if (vacationType && vacationDays > 0) {
+                                    addConcept(vacationType, { days: vacationDays });
+                                    summaryParts.push('Vacaciones');
+                                }
+
+                                const bonusDays = Number(document.getElementById('concept-dialog-bonus-days').value || 0);
+                                currentRow.dataset.bonusDays = bonusDays || '';
+                                if (bonusDays > 0) {
+                                    addConcept('service_bonus', { days: bonusDays });
+                                    summaryParts.push('Prima');
+                                }
+
+                                const otherEarning = Number(document.getElementById('concept-dialog-other-earning').value || 0);
+                                currentRow.dataset.otherEarning = otherEarning || '';
+                                if (otherEarning > 0) {
+                                    addConcept('other_earning', { amount: otherEarning });
+                                    summaryParts.push('Otro devengo');
+                                }
+
+                                const otherDeduction = Number(document.getElementById('concept-dialog-other-deduction').value || 0);
+                                currentRow.dataset.otherDeduction = otherDeduction || '';
+                                if (otherDeduction > 0) {
+                                    addConcept('other_deduction', { amount: otherDeduction });
+                                    summaryParts.push('Otra deducción');
+                                }
+
+                                const loanSelect = document.getElementById('concept-dialog-loan-select');
+                                const loanAmount = Number(document.getElementById('concept-dialog-loan-amount').value || 0);
+                                currentRow.dataset.loanId = loanSelect.value || '';
+                                currentRow.dataset.loanAmount = loanAmount || '';
+                                if (loanSelect.value && loanAmount > 0) {
+                                    addConcept('loan_deduction', { amount: loanAmount, loan_id: loanSelect.value });
+                                    summaryParts.push('Abono a préstamo');
+                                }
+
+                                currentRow.querySelector('.concept-summary').textContent = summaryParts.length ? summaryParts.join(' · ') : 'Sin conceptos adicionales.';
+                                updateRowSubtotal(currentRow);
+                                dialog.close();
+                            }
+
+                            function updateRowSubtotal(row) {
+                                const salary = Number(row.querySelector('.payroll-salary').value || 0);
+                                const days = Number(row.querySelector('.payroll-days').value || 30);
+                                const basic = salary / 30 * days;
+                                const hourValue = (salary / 30 * (days / 30)) / 8;
+                                const transportAmount = row.dataset.transport === '1' && salary > 0 && salary <= 2 * minimumWage ? transportAllowanceValue : 0;
+                                let overtimeTotal = 0;
+                                (JSON.parse(row.dataset.overtimeEntries || '[]')).forEach((entry) => {
+                                    if (overtimeFactors[entry.type]) overtimeTotal += hourValue * overtimeFactors[entry.type] * (entry.hours || 0);
+                                });
+                                const vacationAmount = row.dataset.vacationType && Number(row.dataset.vacationDays || 0) > 0 ? salary * Number(row.dataset.vacationDays) / 720 : 0;
+                                const bonusAmount = Number(row.dataset.bonusDays || 0) > 0 ? salary * Number(row.dataset.bonusDays) / 360 : 0;
+                                const otherEarning = Number(row.dataset.otherEarning || 0);
+                                const otherDeduction = Number(row.dataset.otherDeduction || 0);
+                                const loanAmount = Number(row.dataset.loanAmount || 0);
+
+                                const gross = basic + transportAmount + overtimeTotal + vacationAmount + bonusAmount + otherEarning;
+                                const net = gross - gross * 0.08 - otherDeduction - loanAmount;
+                                row.querySelector('.payroll-subtotal').textContent = formatMoney(net);
+                            }
+
+                            document.querySelectorAll('.payroll-employee').forEach((row) => {
+                                row.querySelectorAll('.payroll-salary, .payroll-days').forEach((input) => {
+                                    input.addEventListener('input', () => updateRowSubtotal(row));
+                                });
+                                updateRowSubtotal(row);
+                            });
                         });
                     </script>
                 </section>
+
 
                 <aside id="seguridad-social" class="rounded-2xl bg-[#192522] p-5 text-white sm:p-6">
                     <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#f5c96a]">02 / Seguridad social</p>

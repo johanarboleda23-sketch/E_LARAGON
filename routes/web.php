@@ -11,6 +11,7 @@ use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\CostController;
 use App\Http\Controllers\CurrencyController;
 use App\Http\Controllers\DocumentLookupController;
+use App\Http\Controllers\EmployeeLoanController;
 use App\Http\Controllers\FinancialDashboardController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\LogisticsController;
@@ -173,6 +174,8 @@ Route::middleware(['auth', 'company'])->group(function () {
         Route::post('/nomina/{run}/contabilizar', [PayrollController::class, 'account'])->name('payroll.account');
         Route::get('/nomina/{run}/seguridad-social', [PayrollController::class, 'socialSecurityFile'])->name('payroll.social-security.file');
         Route::post('/nomina/{run}/errores-seguridad-social/importar', [PayrollController::class, 'importSocialSecurityErrors'])->name('payroll.social-security.errors.import');
+        Route::get('/nomina/prestamos', [EmployeeLoanController::class, 'index'])->name('payroll.loans.index');
+        Route::post('/nomina/prestamos', [EmployeeLoanController::class, 'store'])->name('payroll.loans.store');
     });
 
     Route::middleware('module:third-parties')->group(function () {

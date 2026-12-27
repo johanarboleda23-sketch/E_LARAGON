@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Company;
 use App\Models\EmployeeContract;
+use App\Models\EmployeeLoan;
 use App\Models\PayrollLine;
 use App\Models\PayrollRun;
 use App\Models\PayrollSocialSecurityError;
@@ -44,8 +45,10 @@ class PayrollController extends Controller
             ->take(20)
             ->get();
         $socialSecurityOperator = Company::find(session('company_id'));
+        $minimumWage = (float) ($socialSecurityOperator?->payroll_minimum_wage ?? 1750905);
+        $transportAllowance = (float) ($socialSecurityOperator?->payroll_transport_allowance ?? 200000);
 
-        return view('payroll.index', compact('employees', 'runs', 'socialSecurityErrors', 'socialSecurityOperator', 'selectedRun'));
+        return view('payroll.index', compact('employees', 'runs', 'socialSecurityErrors', 'socialSecurityOperator', 'selectedRun', 'minimumWage', 'transportAllowance'));
     }
 
     public function calculate(Request $request)
@@ -64,6 +67,7 @@ class PayrollController extends Controller
             'employees.*.concepts.*.hours' => 'nullable|numeric|min:0',
             'employees.*.concepts.*.days' => 'nullable|numeric|min:0',
             'employees.*.concepts.*.amount' => 'nullable|numeric',
+            'employees.*.concepts.*.loan_id' => 'nullable|exists:employee_loans,id',
         ]);
         $totals = ['gross' => 0, 'deductions' => 0, 'net' => 0, 'cost' => 0];
         $company = Company::find(session('company_id'));
@@ -91,6 +95,7 @@ class PayrollController extends Controller
                 $vacationEarnings = 0.0;
                 $otherEarnings = 0.0;
                 $otherDeductions = 0.0;
+                $loanDeduction = 0.0;
                 $hourValue = ColombianPayrollRates::hourValue($salary, $workedDays);
 
                 foreach ($employee['concepts'] ?? [] as $concept) {
@@ -129,8 +134,18 @@ class PayrollController extends Controller
                         $label = 'Otra deducción';
                         $otherDeductions += $amount;
                         $deductionsBreakdown[] = ['concept' => $label, 'amount' => $amount];
+                    } elseif ($type === 'loan_deduction') {
+                        $loan = EmployeeLoan::where('third_party_id', $employee['third_party_id'])->find($concept['loan_id'] ?? null);
+                        $amount = min((float) ($concept['amount'] ?? 0), (float) ($loan?->balance ?? 0));
+                        if ($loan && $amount > 0) {
+                            $loan->decrement('balance', $amount);
+                            $loanDeduction += $amount;
+                            $label = 'Abono a préstamo'.($loan->description ? ' ('.$loan->description.')' : '');
+                            $otherDeductions += $amount;
+                            $deductionsBreakdown[] = ['concept' => $label, 'amount' => $amount];
+                        }
                     }
-                    if ($amount != 0 && $type !== 'other_deduction') {
+                    if ($amount != 0 && ! in_array($type, ['other_deduction', 'loan_deduction'], true)) {
                         $earningsBreakdown[] = ['concept' => $label, 'amount' => $amount];
                     }
                 }
@@ -189,6 +204,7 @@ class PayrollController extends Controller
                     'vacation_paid' => $vacationEarnings,
                     'other_earnings' => $otherEarnings,
                     'other_deductions' => $otherDeductions,
+                    'loan_deduction' => $loanDeduction,
                     'liquidation_concepts' => [
                         'earnings' => $earningsBreakdown,
                         'deductions' => $deductionsBreakdown,

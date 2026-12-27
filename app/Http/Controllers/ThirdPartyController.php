@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -103,6 +104,7 @@ class ThirdPartyController extends Controller
                 'afp_name' => $contract?->afp_name,
                 'compensation_fund_name' => $contract?->compensation_fund_name,
                 'arl_risk_class' => $contract?->arl_risk_class,
+                'arl_name' => $contract?->arl_name,
             ],
         ]);
     }
@@ -193,10 +195,11 @@ class ThirdPartyController extends Controller
             'end_date' => 'nullable|date|after_or_equal:start_date',
             'salary' => 'required|numeric|min:0',
             'contract_type' => 'required|in:indefinido,fijo,obra_labor',
-            'eps_name' => 'nullable|string|max:255',
-            'afp_name' => 'nullable|string|max:255',
+            'eps_name' => ['nullable', 'string', 'max:255', Rule::in(config('colombian_payroll_entities.eps'))],
+            'afp_name' => ['nullable', 'string', 'max:255', Rule::in(config('colombian_payroll_entities.afp'))],
             'arl_risk_class' => 'nullable|integer|min:1|max:5',
-            'compensation_fund_name' => 'nullable|string|max:255',
+            'arl_name' => ['nullable', 'string', 'max:255', Rule::in(config('colombian_payroll_entities.arl'))],
+            'compensation_fund_name' => ['nullable', 'string', 'max:255', Rule::in(config('colombian_payroll_entities.compensation_funds'))],
         ]);
         $employee = ThirdParty::where('is_employee', true)->findOrFail($data['third_party_id']);
         $initial = mb_strtoupper(mb_substr(trim($employee->name), 0, 1));

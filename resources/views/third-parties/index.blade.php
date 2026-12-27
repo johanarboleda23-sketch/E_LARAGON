@@ -104,8 +104,24 @@
                     <input name="start_date" type="date" required class="rounded border-gray-300 text-sm">
                     <input name="end_date" type="date" class="rounded border-gray-300 text-sm">
                     <input id="contract-salary" name="salary" type="number" min="0" step="0.01" required placeholder="Salario mensual" class="rounded border-gray-300 text-sm">
-                    <input id="contract-eps" name="eps_name" placeholder="EPS" class="rounded border-gray-300 text-sm">
-                    <input id="contract-afp" name="afp_name" placeholder="Fondo de pensión (AFP)" class="rounded border-gray-300 text-sm">
+                    <select id="contract-eps" name="eps_name" class="rounded border-gray-300 text-sm">
+                        <option value="">Selecciona la EPS</option>
+                        @foreach (config('colombian_payroll_entities.eps') as $eps)
+                            <option value="{{ $eps }}">{{ $eps }}</option>
+                        @endforeach
+                    </select>
+                    <select id="contract-afp" name="afp_name" class="rounded border-gray-300 text-sm">
+                        <option value="">Selecciona el fondo de pensión (AFP)</option>
+                        @foreach (config('colombian_payroll_entities.afp') as $afp)
+                            <option value="{{ $afp }}">{{ $afp }}</option>
+                        @endforeach
+                    </select>
+                    <select id="contract-arl-name" name="arl_name" class="rounded border-gray-300 text-sm">
+                        <option value="">Selecciona la ARL</option>
+                        @foreach (config('colombian_payroll_entities.arl') as $arl)
+                            <option value="{{ $arl }}">{{ $arl }}</option>
+                        @endforeach
+                    </select>
                     <select id="contract-arl-risk" name="arl_risk_class" required class="rounded border-gray-300 text-sm">
                         <option value="1">ARL Clase I</option>
                         <option value="2">ARL Clase II</option>
@@ -113,7 +129,12 @@
                         <option value="4">ARL Clase IV</option>
                         <option value="5">ARL Clase V</option>
                     </select>
-                    <input id="contract-compensation-fund" name="compensation_fund_name" placeholder="Caja de compensación" class="rounded border-gray-300 text-sm">
+                    <select id="contract-compensation-fund" name="compensation_fund_name" class="rounded border-gray-300 text-sm">
+                        <option value="">Selecciona la caja de compensación</option>
+                        @foreach (config('colombian_payroll_entities.compensation_funds') as $fund)
+                            <option value="{{ $fund }}">{{ $fund }}</option>
+                        @endforeach
+                    </select>
                     <button class="rounded bg-violet-600 px-3 py-2 text-sm font-bold text-white sm:col-span-2">Crear contrato</button>
                 </form>
             </section>
@@ -327,6 +348,7 @@
                 document.getElementById('contract-eps').value = employee.eps_name ?? '';
                 document.getElementById('contract-afp').value = employee.afp_name ?? '';
                 document.getElementById('contract-compensation-fund').value = employee.compensation_fund_name ?? '';
+                document.getElementById('contract-arl-name').value = employee.arl_name ?? '';
                 document.getElementById('contract-arl-risk').value = employee.arl_risk_class ?? '1';
                 summary.textContent = `${employee.name} · C.C. ${employee.document || documentNumber}${employee.email ? ` · ${employee.email}` : ''}${employee.salary ? ` · Salario registrado: $${Number(employee.salary).toLocaleString('es-CO')}` : ''}`;
                 summary.classList.remove('hidden');

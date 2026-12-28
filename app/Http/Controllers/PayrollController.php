@@ -118,8 +118,14 @@ class PayrollController extends Controller
                         $label = 'Prima de servicios (salario × días ÷ 360)';
                         $bonusEarnings += $amount;
                     } elseif (in_array($type, ['vacation_enjoyed', 'vacation_compensated'], true)) {
-                        $amount = ColombianPayrollRates::vacationValue($salary, (float) ($concept['days'] ?? 0));
-                        $label = ($type === 'vacation_enjoyed' ? 'Vacaciones disfrutadas' : 'Vacaciones compensadas').' (salario × días ÷ 720)';
+                        $days = (float) ($concept['days'] ?? 0);
+                        if ($type === 'vacation_enjoyed') {
+                            $amount = ColombianPayrollRates::vacationEnjoyedValue($salary, $days);
+                            $label = 'Vacaciones disfrutadas (salario ÷ 30 × días, Art. 192 CST)';
+                        } else {
+                            $amount = ColombianPayrollRates::vacationValue($salary, $days);
+                            $label = 'Vacaciones compensadas (salario × días ÷ 720)';
+                        }
                         $vacationEarnings += $amount;
                     } elseif ($type === 'transport') {
                         $amount = $salary <= 2 * $minimumWage ? $transportAllowance : 0;

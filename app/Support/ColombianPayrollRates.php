@@ -64,6 +64,15 @@ class ColombianPayrollRates
         return round($monthlySalary * max($days, 0) / 720, 2);
     }
 
+    /**
+     * Vacaciones disfrutadas: se pagan al salario diario ordinario (Art. 192 CST),
+     * a diferencia de las compensadas en dinero que usan el divisor 720.
+     */
+    public static function vacationEnjoyedValue(float $monthlySalary, float $days): float
+    {
+        return round($monthlySalary / 30 * max($days, 0), 2);
+    }
+
     public static function partialSalary(float $monthlySalary, float $workedDays): float
     {
         return round($monthlySalary / 30 * max($workedDays, 0), 2);

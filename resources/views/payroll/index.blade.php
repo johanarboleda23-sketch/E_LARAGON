@@ -328,7 +328,7 @@
 
                                 const vacationType = document.getElementById('concept-dialog-vacation-type').value;
                                 const vacationDays = Number(document.getElementById('concept-dialog-vacation-days').value || 0);
-                                const vacationAmount = vacationType && vacationDays > 0 ? salary * vacationDays / 720 : 0;
+                                const vacationAmount = vacationType && vacationDays > 0 ? vacationValueFor(vacationType, salary, vacationDays) : 0;
                                 document.getElementById('concept-dialog-vacation-amount').textContent = formatMoney(vacationAmount);
 
                                 const bonusDays = Number(document.getElementById('concept-dialog-bonus-days').value || 0);
@@ -355,6 +355,11 @@
 
                             function formatMoney(value) {
                                 return '$' + Number(value || 0).toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                            }
+
+                            // Disfrutadas: salario diario ordinario (Art. 192 CST). Compensadas en dinero: divisor 720.
+                            function vacationValueFor(type, salary, days) {
+                                return type === 'vacation_enjoyed' ? (salary / 30 * days) : (salary * days / 720);
                             }
 
                             function saveDialogToRow() {
@@ -441,7 +446,7 @@
                                 (JSON.parse(row.dataset.overtimeEntries || '[]')).forEach((entry) => {
                                     if (overtimeFactors[entry.type]) overtimeTotal += hourValue * overtimeFactors[entry.type] * (entry.hours || 0);
                                 });
-                                const vacationAmount = row.dataset.vacationType && Number(row.dataset.vacationDays || 0) > 0 ? salary * Number(row.dataset.vacationDays) / 720 : 0;
+                                const vacationAmount = row.dataset.vacationType && Number(row.dataset.vacationDays || 0) > 0 ? vacationValueFor(row.dataset.vacationType, salary, Number(row.dataset.vacationDays)) : 0;
                                 const bonusAmount = Number(row.dataset.bonusDays || 0) > 0 ? salary * Number(row.dataset.bonusDays) / 360 : 0;
                                 const otherEarning = Number(row.dataset.otherEarning || 0);
                                 const otherDeduction = Number(row.dataset.otherDeduction || 0);

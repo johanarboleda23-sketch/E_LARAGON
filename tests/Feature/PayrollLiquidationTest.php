@@ -22,4 +22,10 @@ class PayrollLiquidationTest extends TestCase
         $this->assertEqualsWithDelta(416666.67, ColombianPayrollRates::serviceBonus(1500000, 100), 0.01);
         $this->assertEqualsWithDelta(208333.33, ColombianPayrollRates::vacationValue(1500000, 100), 0.01);
     }
+
+    public function test_calculates_enjoyed_vacation_at_the_ordinary_daily_rate(): void
+    {
+        // Vacaciones disfrutadas se pagan al salario diario ordinario (Art. 192 CST), no al divisor 720.
+        $this->assertEqualsWithDelta(750000.00, ColombianPayrollRates::vacationEnjoyedValue(1500000, 15), 0.01);
+    }
 }

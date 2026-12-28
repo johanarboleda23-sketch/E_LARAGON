@@ -313,23 +313,27 @@
                                 if (!currentRow) return;
                                 const salary = Number(currentRow.querySelector('.payroll-salary').value || 0);
                                 const days = Number(currentRow.querySelector('.payroll-days').value || 30);
-                                const basic = salary / 30 * days;
                                 const hourValue = (salary / 30 * (days / 30)) / 8;
+
+                                const vacationType = document.getElementById('concept-dialog-vacation-type').value;
+                                const vacationDays = Number(document.getElementById('concept-dialog-vacation-days').value || 0);
+                                const vacationAmount = vacationType && vacationDays > 0 ? vacationValueFor(vacationType, salary, vacationDays) : 0;
+                                document.getElementById('concept-dialog-vacation-amount').textContent = formatMoney(vacationAmount);
+
+                                // Días de vacaciones disfrutadas se restan de los días ordinarios para no duplicar el pago.
+                                const ordinaryDays = vacationType === 'vacation_enjoyed' ? Math.max(days - vacationDays, 0) : days;
+                                const basic = salary / 30 * ordinaryDays;
                                 document.getElementById('concept-dialog-basic').textContent = formatMoney(basic);
 
                                 const transportChecked = document.getElementById('concept-dialog-transport').checked;
-                                const transportAmount = transportChecked && isTransportEligible() ? transportAllowanceValue : 0;
+                                // Auxilio de transporte se prorratea por días trabajados y no hace parte del IBC.
+                                const transportAmount = transportChecked && isTransportEligible() ? round2(transportAllowanceValue / 30 * days) : 0;
                                 document.getElementById('concept-dialog-transport-amount').textContent = formatMoney(transportAmount);
 
                                 let overtimeTotal = 0;
                                 overtimeEntries.forEach((entry) => {
                                     if (overtimeFactors[entry.type]) overtimeTotal += hourValue * overtimeFactors[entry.type] * (entry.hours || 0);
                                 });
-
-                                const vacationType = document.getElementById('concept-dialog-vacation-type').value;
-                                const vacationDays = Number(document.getElementById('concept-dialog-vacation-days').value || 0);
-                                const vacationAmount = vacationType && vacationDays > 0 ? vacationValueFor(vacationType, salary, vacationDays) : 0;
-                                document.getElementById('concept-dialog-vacation-amount').textContent = formatMoney(vacationAmount);
 
                                 const bonusDays = Number(document.getElementById('concept-dialog-bonus-days').value || 0);
                                 const bonusAmount = bonusDays > 0 ? salary * bonusDays / 360 : 0;
@@ -343,9 +347,10 @@
                                 if (loanBalance && Number(loanAmountInput.value || 0) > loanBalance) loanAmountInput.value = loanBalance;
                                 const loanAmount = loanSelect.value ? Number(loanAmountInput.value || 0) : 0;
 
-                                const gross = basic + transportAmount + overtimeTotal + vacationAmount + bonusAmount + otherEarning;
-                                const healthEmployee = gross * 0.04;
-                                const pensionEmployee = gross * 0.04;
+                                const contributionBase = basic + overtimeTotal + vacationAmount + bonusAmount + otherEarning;
+                                const gross = contributionBase + transportAmount;
+                                const healthEmployee = contributionBase * 0.04;
+                                const pensionEmployee = contributionBase * 0.04;
                                 document.getElementById('concept-dialog-health').textContent = formatMoney(healthEmployee);
                                 document.getElementById('concept-dialog-pension').textContent = formatMoney(pensionEmployee);
 
@@ -355,6 +360,10 @@
 
                             function formatMoney(value) {
                                 return '$' + Number(value || 0).toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                            }
+
+                            function round2(value) {
+                                return Math.round((value + Number.EPSILON) * 100) / 100;
                             }
 
                             // Disfrutadas: salario diario ordinario (Art. 192 CST). Compensadas en dinero: divisor 720.
@@ -439,21 +448,24 @@
                             function updateRowSubtotal(row) {
                                 const salary = Number(row.querySelector('.payroll-salary').value || 0);
                                 const days = Number(row.querySelector('.payroll-days').value || 30);
-                                const basic = salary / 30 * days;
                                 const hourValue = (salary / 30 * (days / 30)) / 8;
-                                const transportAmount = row.dataset.transport === '1' && salary > 0 && salary <= 2 * minimumWage ? transportAllowanceValue : 0;
+                                const vacationDays = Number(row.dataset.vacationDays || 0);
+                                const ordinaryDays = row.dataset.vacationType === 'vacation_enjoyed' ? Math.max(days - vacationDays, 0) : days;
+                                const basic = salary / 30 * ordinaryDays;
+                                const transportAmount = row.dataset.transport === '1' && salary > 0 && salary <= 2 * minimumWage ? round2(transportAllowanceValue / 30 * days) : 0;
                                 let overtimeTotal = 0;
                                 (JSON.parse(row.dataset.overtimeEntries || '[]')).forEach((entry) => {
                                     if (overtimeFactors[entry.type]) overtimeTotal += hourValue * overtimeFactors[entry.type] * (entry.hours || 0);
                                 });
-                                const vacationAmount = row.dataset.vacationType && Number(row.dataset.vacationDays || 0) > 0 ? vacationValueFor(row.dataset.vacationType, salary, Number(row.dataset.vacationDays)) : 0;
+                                const vacationAmount = row.dataset.vacationType && vacationDays > 0 ? vacationValueFor(row.dataset.vacationType, salary, vacationDays) : 0;
                                 const bonusAmount = Number(row.dataset.bonusDays || 0) > 0 ? salary * Number(row.dataset.bonusDays) / 360 : 0;
                                 const otherEarning = Number(row.dataset.otherEarning || 0);
                                 const otherDeduction = Number(row.dataset.otherDeduction || 0);
                                 const loanAmount = Number(row.dataset.loanAmount || 0);
 
-                                const gross = basic + transportAmount + overtimeTotal + vacationAmount + bonusAmount + otherEarning;
-                                const net = gross - gross * 0.08 - otherDeduction - loanAmount;
+                                const contributionBase = basic + overtimeTotal + vacationAmount + bonusAmount + otherEarning;
+                                const gross = contributionBase + transportAmount;
+                                const net = gross - contributionBase * 0.08 - otherDeduction - loanAmount;
                                 row.querySelector('.payroll-subtotal').textContent = formatMoney(net);
                             }
 

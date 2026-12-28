@@ -164,6 +164,56 @@ class PayrollControllerTest extends TestCase
         $this->assertSame('Comfama', $line->compensation_fund_name);
     }
 
+    public function test_enjoyed_vacation_days_do_not_duplicate_the_ordinary_salary(): void
+    {
+        $this->authenticateWithCompany();
+        $employee = $this->createEmployee();
+        $this->createContract($employee, riskClass: 1);
+
+        $salary = 1500000.0;
+        $this->post(route('payroll.calculate'), [
+            'period' => '2026-10',
+            'payment_date' => '2026-10-31',
+            'employees' => [
+                ['third_party_id' => $employee->id, 'salary' => $salary, 'worked_days' => 30, 'concepts' => [
+                    ['type' => 'vacation_enjoyed', 'days' => 15],
+                ]],
+            ],
+        ])->assertSessionHasNoErrors();
+
+        $line = PayrollLine::query()->firstOrFail();
+
+        // El total devengado por días ordinarios + vacaciones disfrutadas no debe superar el salario mensual completo.
+        $this->assertEqualsWithDelta($salary, (float) $line->ordinary_salary + (float) $line->vacation_paid, 0.02);
+    }
+
+    public function test_transport_allowance_is_excluded_from_the_contribution_base(): void
+    {
+        $this->authenticateWithCompany();
+        $company = Company::first();
+        $company->update(['payroll_minimum_wage' => 1300000, 'payroll_transport_allowance' => 200000]);
+        $employee = $this->createEmployee();
+        $this->createContract($employee, riskClass: 1);
+
+        $salary = 1300000.0;
+        $this->post(route('payroll.calculate'), [
+            'period' => '2026-10',
+            'payment_date' => '2026-10-31',
+            'employees' => [
+                ['third_party_id' => $employee->id, 'salary' => $salary, 'worked_days' => 30, 'concepts' => [
+                    ['type' => 'transport'],
+                ]],
+            ],
+        ])->assertSessionHasNoErrors();
+
+        $line = PayrollLine::query()->firstOrFail();
+
+        // Salud/pensión del empleado deben calcularse solo sobre el salario (4%+4%), sin incluir el auxilio de transporte.
+        $this->assertEqualsWithDelta(round($salary * 0.04, 2), (float) $line->health_employee, 0.02);
+        $this->assertEqualsWithDelta(round($salary * 0.04, 2), (float) $line->pension_employee, 0.02);
+        $this->assertEqualsWithDelta(200000.0, (float) $line->allowances_total, 0.02);
+    }
+
     public function test_higher_risk_classes_produce_a_higher_arl_contribution(): void
     {
         $this->authenticateWithCompany();

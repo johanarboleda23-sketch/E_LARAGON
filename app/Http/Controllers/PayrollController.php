@@ -87,12 +87,19 @@ class PayrollController extends Controller
             foreach ($data['employees'] as $employee) {
                 $salary = (float) $employee['salary'];
                 $workedDays = (float) ($employee['worked_days'] ?? 30);
-                $basicSalary = ColombianPayrollRates::partialSalary($salary, $workedDays);
-                $earningsBreakdown = [['concept' => 'Salario devengado', 'amount' => $basicSalary]];
+                // Los días de vacaciones disfrutadas ya se pagan como tal; se restan de los días
+                // ordinarios para no duplicar el pago (el total sigue siendo salario/30 × workedDays).
+                $vacationEnjoyedDays = collect($employee['concepts'] ?? [])
+                    ->where('type', 'vacation_enjoyed')
+                    ->sum(fn ($concept) => (float) ($concept['days'] ?? 0));
+                $ordinaryWorkedDays = max($workedDays - $vacationEnjoyedDays, 0);
+                $basicSalary = ColombianPayrollRates::partialSalary($salary, $ordinaryWorkedDays);
+                $earningsBreakdown = [['concept' => 'Salario devengado (días trabajados)', 'amount' => $basicSalary]];
                 $deductionsBreakdown = [];
                 $overtimeEarnings = 0.0;
                 $bonusEarnings = 0.0;
                 $vacationEarnings = 0.0;
+                $transportEarnings = 0.0;
                 $otherEarnings = 0.0;
                 $otherDeductions = 0.0;
                 $loanDeduction = 0.0;
@@ -128,9 +135,10 @@ class PayrollController extends Controller
                         }
                         $vacationEarnings += $amount;
                     } elseif ($type === 'transport') {
-                        $amount = $salary <= 2 * $minimumWage ? $transportAllowance : 0;
-                        $label = 'Auxilio de transporte';
-                        $otherEarnings += $amount;
+                        // Auxilio de transporte se prorratea por días trabajados y no hace parte del IBC.
+                        $amount = $salary <= 2 * $minimumWage ? round($transportAllowance / 30 * $workedDays, 2) : 0;
+                        $label = 'Auxilio de transporte (no constitutivo de salario)';
+                        $transportEarnings += $amount;
                     } elseif ($type === 'other_earning') {
                         $amount = (float) ($concept['amount'] ?? 0);
                         $label = 'Otro devengo';
@@ -156,22 +164,24 @@ class PayrollController extends Controller
                     }
                 }
 
-                $grossSalary = $basicSalary + $overtimeEarnings + $bonusEarnings + $vacationEarnings + $otherEarnings;
+                // Base de cotización (IBC): excluye el auxilio de transporte, que no es constitutivo de salario.
+                $contributionBase = $basicSalary + $overtimeEarnings + $bonusEarnings + $vacationEarnings + $otherEarnings;
+                $grossSalary = $contributionBase + $transportEarnings;
                 $contract = EmployeeContract::where('third_party_id', $employee['third_party_id'])->where('active', true)->latest('start_date')->first();
                 $riskClass = $contract?->arl_risk_class ?? 1;
-                $healthEmployee = round($grossSalary * 0.04, 2);
-                $pensionEmployee = round($grossSalary * 0.04, 2);
-                $solidarity = $grossSalary >= 4 * $minimumWage ? round($grossSalary * 0.01, 2) : 0;
+                $healthEmployee = round($contributionBase * 0.04, 2);
+                $pensionEmployee = round($contributionBase * 0.04, 2);
+                $solidarity = $contributionBase >= 4 * $minimumWage ? round($contributionBase * 0.01, 2) : 0;
                 $withholding = 0;
-                $healthEmployer = round($grossSalary * 0.085, 2);
-                $pensionEmployer = round($grossSalary * 0.12, 2);
-                $arlEmployer = round($grossSalary * ColombianPayrollRates::arlRate($riskClass), 2);
-                $sena = round($grossSalary * ColombianPayrollRates::SENA_RATE, 2);
-                $icbf = round($grossSalary * ColombianPayrollRates::ICBF_RATE, 2);
-                $compensationFund = round($grossSalary * ColombianPayrollRates::COMPENSATION_FUND_RATE, 2);
+                $healthEmployer = round($contributionBase * 0.085, 2);
+                $pensionEmployer = round($contributionBase * 0.12, 2);
+                $arlEmployer = round($contributionBase * ColombianPayrollRates::arlRate($riskClass), 2);
+                $sena = round($contributionBase * ColombianPayrollRates::SENA_RATE, 2);
+                $icbf = round($contributionBase * ColombianPayrollRates::ICBF_RATE, 2);
+                $compensationFund = round($contributionBase * ColombianPayrollRates::COMPENSATION_FUND_RATE, 2);
                 $parafiscals = $sena + $icbf + $compensationFund;
-                $severance = round($grossSalary / 12, 2);
-                $bonusProvision = round($grossSalary / 12, 2);
+                $severance = round($contributionBase / 12, 2);
+                $bonusProvision = round($contributionBase / 12, 2);
                 $vacationProvision = round($basicSalary * 0.0417, 2);
                 $deductions = $healthEmployee + $pensionEmployee + $solidarity + $withholding + $otherDeductions;
                 $net = $grossSalary - $deductions;
@@ -205,7 +215,7 @@ class PayrollController extends Controller
                     'worked_days' => $workedDays,
                     'ordinary_salary' => $basicSalary,
                     'overtime_total' => $overtimeEarnings,
-                    'allowances_total' => $otherEarnings,
+                    'allowances_total' => $transportEarnings,
                     'prima_provision' => $bonusEarnings,
                     'vacation_paid' => $vacationEarnings,
                     'other_earnings' => $otherEarnings,

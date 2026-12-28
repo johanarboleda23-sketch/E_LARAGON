@@ -7,7 +7,9 @@ return new class extends Migration
 {
     /**
      * Corrige el auxilio de transporte: el valor por defecto usado (200.000) estaba
-     * desactualizado, el vigente es 249.000 (quincenal $124.500).
+     * desactualizado, el vigente es 249.000 (quincenal $124.500). Solo corrige datos
+     * ya existentes; el valor por defecto de la columna para empresas nuevas se
+     * corrigió directamente en la migración original que la creó.
      */
     public function up(): void
     {

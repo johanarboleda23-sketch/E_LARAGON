@@ -189,9 +189,7 @@ class PayrollControllerTest extends TestCase
 
     public function test_transport_allowance_is_excluded_from_the_contribution_base(): void
     {
-        $this->authenticateWithCompany();
-        $company = Company::first();
-        $company->update(['payroll_minimum_wage' => 1300000, 'payroll_transport_allowance' => 200000]);
+        $this->authenticateWithCompany(['payroll_minimum_wage' => 1300000, 'payroll_transport_allowance' => 200000]);
         $employee = $this->createEmployee();
         $this->createContract($employee, riskClass: 1);
 
@@ -212,6 +210,40 @@ class PayrollControllerTest extends TestCase
         $this->assertEqualsWithDelta(round($salary * 0.04, 2), (float) $line->health_employee, 0.02);
         $this->assertEqualsWithDelta(round($salary * 0.04, 2), (float) $line->pension_employee, 0.02);
         $this->assertEqualsWithDelta(200000.0, (float) $line->allowances_total, 0.02);
+    }
+
+    public function test_transport_allowance_is_not_paid_for_vacation_days(): void
+    {
+        $this->authenticateWithCompany(['payroll_minimum_wage' => 1750905, 'payroll_transport_allowance' => 249000]);
+        $employee = $this->createEmployee();
+        $this->createContract($employee, riskClass: 1);
+
+        // Quincena de 15 días, 7 de ellos disfrutados como vacaciones: solo 8 días ordinarios llevan auxilio.
+        $salary = 1750905.0;
+        $this->post(route('payroll.calculate'), [
+            'period' => '2026-10',
+            'payment_date' => '2026-10-31',
+            'employees' => [
+                ['third_party_id' => $employee->id, 'salary' => $salary, 'worked_days' => 15, 'concepts' => [
+                    ['type' => 'vacation_enjoyed', 'days' => 7],
+                    ['type' => 'transport'],
+                ]],
+            ],
+        ])->assertSessionHasNoErrors();
+
+        $line = PayrollLine::query()->firstOrFail();
+
+        $expectedTransport = round(249000 / 30 * 8, 2);
+        $this->assertEqualsWithDelta($expectedTransport, (float) $line->allowances_total, 0.02);
+
+        $expectedBasic = round($salary / 30 * 8, 2);
+        $expectedVacation = round($salary / 30 * 7, 2);
+        $expectedBase = $expectedBasic + $expectedVacation;
+        $this->assertEqualsWithDelta(round($expectedBase * 0.04, 2), (float) $line->health_employee, 0.02);
+        $this->assertEqualsWithDelta(round($expectedBase * 0.04, 2), (float) $line->pension_employee, 0.02);
+
+        $expectedNet = $expectedBase + $expectedTransport - round($expectedBase * 0.08, 2);
+        $this->assertEqualsWithDelta($expectedNet, (float) $line->net_pay, 1.0);
     }
 
     public function test_higher_risk_classes_produce_a_higher_arl_contribution(): void
@@ -338,9 +370,9 @@ class PayrollControllerTest extends TestCase
         Http::assertNothingSent();
     }
 
-    private function authenticateWithCompany(): Company
+    private function authenticateWithCompany(array $companyAttributes = []): Company
     {
-        $company = Company::factory()->create();
+        $company = Company::factory()->create($companyAttributes);
         $user = User::factory()->create();
         $user->companies()->attach($company->id, ['role' => 'admin']);
         $this->actingAs($user)->withSession(['company_id' => $company->id]);

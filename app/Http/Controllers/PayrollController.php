@@ -135,8 +135,9 @@ class PayrollController extends Controller
                         }
                         $vacationEarnings += $amount;
                     } elseif ($type === 'transport') {
-                        // Auxilio de transporte se prorratea por días trabajados y no hace parte del IBC.
-                        $amount = $salary <= 2 * $minimumWage ? round($transportAllowance / 30 * $workedDays, 2) : 0;
+                        // Auxilio de transporte se prorratea solo por días ordinarios trabajados (no se paga
+                        // durante las vacaciones disfrutadas) y no hace parte del IBC.
+                        $amount = $salary <= 2 * $minimumWage ? round($transportAllowance / 30 * $ordinaryWorkedDays, 2) : 0;
                         $label = 'Auxilio de transporte (no constitutivo de salario)';
                         $transportEarnings += $amount;
                     } elseif ($type === 'other_earning') {

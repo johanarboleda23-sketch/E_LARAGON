@@ -326,8 +326,8 @@
                                 document.getElementById('concept-dialog-basic').textContent = formatMoney(basic);
 
                                 const transportChecked = document.getElementById('concept-dialog-transport').checked;
-                                // Auxilio de transporte se prorratea por días trabajados y no hace parte del IBC.
-                                const transportAmount = transportChecked && isTransportEligible() ? round2(transportAllowanceValue / 30 * days) : 0;
+                                // Auxilio de transporte se prorratea por días ordinarios (no se paga en vacaciones) y no hace parte del IBC.
+                                const transportAmount = transportChecked && isTransportEligible() ? round2(transportAllowanceValue / 30 * ordinaryDays) : 0;
                                 document.getElementById('concept-dialog-transport-amount').textContent = formatMoney(transportAmount);
 
                                 let overtimeTotal = 0;
@@ -452,7 +452,7 @@
                                 const vacationDays = Number(row.dataset.vacationDays || 0);
                                 const ordinaryDays = row.dataset.vacationType === 'vacation_enjoyed' ? Math.max(days - vacationDays, 0) : days;
                                 const basic = salary / 30 * ordinaryDays;
-                                const transportAmount = row.dataset.transport === '1' && salary > 0 && salary <= 2 * minimumWage ? round2(transportAllowanceValue / 30 * days) : 0;
+                                const transportAmount = row.dataset.transport === '1' && salary > 0 && salary <= 2 * minimumWage ? round2(transportAllowanceValue / 30 * ordinaryDays) : 0;
                                 let overtimeTotal = 0;
                                 (JSON.parse(row.dataset.overtimeEntries || '[]')).forEach((entry) => {
                                     if (overtimeFactors[entry.type]) overtimeTotal += hourValue * overtimeFactors[entry.type] * (entry.hours || 0);

@@ -50,7 +50,7 @@ return new class extends Migration
             Schema::table('companies', fn (Blueprint $table) => $table->decimal('payroll_minimum_wage', 15, 2)->default(1750905)->after('name'));
         }
         if (! Schema::hasColumn('companies', 'payroll_transport_allowance')) {
-            Schema::table('companies', fn (Blueprint $table) => $table->decimal('payroll_transport_allowance', 15, 2)->default(200000)->after('payroll_minimum_wage'));
+            Schema::table('companies', fn (Blueprint $table) => $table->decimal('payroll_transport_allowance', 15, 2)->default(249000)->after('payroll_minimum_wage'));
         }
     }
 

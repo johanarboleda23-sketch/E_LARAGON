@@ -150,7 +150,7 @@
                     <input name="ica_rate_per_thousand" type="number" step="0.01" min="0" value="{{ $company->ica_rate_per_thousand ?? '' }}" placeholder="Tarifa ICA por mil (ej. 6.9)" class="w-full rounded border-gray-300 text-sm">
                     <input name="income_tax_rate_percentage" type="number" step="0.01" min="0" value="{{ $company->income_tax_rate_percentage ?? '' }}" placeholder="Tarifa de renta % (ej. 35)" class="w-full rounded border-gray-300 text-sm">
                     <input name="payroll_minimum_wage" type="number" step="0.01" min="0" value="{{ $company->payroll_minimum_wage ?? 1750905 }}" placeholder="Salario mínimo vigente" class="w-full rounded border-gray-300 text-sm">
-                    <input name="payroll_transport_allowance" type="number" step="0.01" min="0" value="{{ $company->payroll_transport_allowance ?? 200000 }}" placeholder="Auxilio de transporte" class="w-full rounded border-gray-300 text-sm">
+                    <input name="payroll_transport_allowance" type="number" step="0.01" min="0" value="{{ $company->payroll_transport_allowance ?? 249000 }}" placeholder="Auxilio de transporte" class="w-full rounded border-gray-300 text-sm">
                     <label class="text-xs text-gray-500 md:col-span-2">Incremento anual automático (%)
                         <input name="payroll_minimum_wage_increase_percent" type="number" step="0.01" min="0" max="100" value="{{ $company->payroll_minimum_wage_increase_percent ?? '' }}" placeholder="Ej. 6.5" class="mt-1 w-full rounded border-gray-300 text-sm">
                         <span class="mt-1 block text-[11px] text-gray-400">Cada 1 de enero se aplica este porcentaje al salario mínimo y al auxilio de transporte automáticamente.</span>

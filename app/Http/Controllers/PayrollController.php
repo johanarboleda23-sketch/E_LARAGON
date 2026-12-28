@@ -46,7 +46,7 @@ class PayrollController extends Controller
             ->get();
         $socialSecurityOperator = Company::find(session('company_id'));
         $minimumWage = (float) ($socialSecurityOperator?->payroll_minimum_wage ?? 1750905);
-        $transportAllowance = (float) ($socialSecurityOperator?->payroll_transport_allowance ?? 200000);
+        $transportAllowance = (float) ($socialSecurityOperator?->payroll_transport_allowance ?? 249000);
 
         return view('payroll.index', compact('employees', 'runs', 'socialSecurityErrors', 'socialSecurityOperator', 'selectedRun', 'minimumWage', 'transportAllowance'));
     }
@@ -72,7 +72,7 @@ class PayrollController extends Controller
         $totals = ['gross' => 0, 'deductions' => 0, 'net' => 0, 'cost' => 0];
         $company = Company::find(session('company_id'));
         $minimumWage = (float) ($company?->payroll_minimum_wage ?? 1750905);
-        $transportAllowance = (float) ($company?->payroll_transport_allowance ?? 200000);
+        $transportAllowance = (float) ($company?->payroll_transport_allowance ?? 249000);
         $run = DB::transaction(function () use ($data, &$totals, $minimumWage, $transportAllowance) {
             $periodStart = $data['period_start'] ?? $data['period'].'-01';
             $periodEnd = $data['period_end'] ?? now()->parse($periodStart)->endOfMonth()->toDateString();

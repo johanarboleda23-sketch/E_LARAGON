@@ -291,11 +291,22 @@ class PayrollController extends Controller
         }
 
         $run = $line->payrollRun;
+        $concepts = $line->liquidation_concepts ?? [];
+        $earningsDetail = collect($concepts['earnings'] ?? [])
+            ->map(fn ($item) => "  - {$item['concept']}: {$item['amount']}")
+            ->implode("\n");
+        $deductionsDetail = collect($concepts['deductions'] ?? [])
+            ->map(fn ($item) => "  - {$item['concept']}: {$item['amount']}")
+            ->implode("\n");
+
         $body = "Desprendible de nómina\n\n"
             ."Empleado: {$line->employee->name}\n"
             ."Período: {$run->period}\n"
             ."Fecha de pago: {$run->payment_date->format('Y-m-d')}\n\n"
             ."Salario: {$line->salary}\n"
+            ."Días trabajados: {$line->worked_days}\n\n"
+            ."Devengados\n{$earningsDetail}\n\n"
+            ."Deducciones del empleado\n{$deductionsDetail}\n"
             ."Salud empleado: {$line->health_employee}\n"
             ."Pensión empleado: {$line->pension_employee}\n"
             ."Fondo de solidaridad: {$line->solidarity_employee}\n"

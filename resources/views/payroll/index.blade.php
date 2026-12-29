@@ -551,15 +551,28 @@
                             <div id="{{ $isFirstRun ? 'desprendibles' : 'desprendibles-'.$run->id }}" class="mt-3 border-t border-[#d7dfd8] pt-2">
                                 <h3 class="text-[10px] font-bold uppercase text-[#71807a]">Desprendibles</h3>
                                 @foreach($run->lines as $line)
-                                    <div class="mt-2 flex items-center justify-between gap-3 text-xs">
-                                        <span>{{ $line->employee?->name }}</span>
-                                        @if($line->employee?->email)
-                                            <form method="POST" action="{{ route('payroll.email', $line) }}">
-                                                @csrf
-                                                <button class="font-bold text-[#227c70]">Enviar</button>
-                                            </form>
-                                        @else
-                                            <span class="text-red-600">Sin correo</span>
+                                    @php $lineConcepts = $line->liquidation_concepts ?? []; @endphp
+                                    <div class="mt-2 border-b border-[#edf1ee] pb-2 last:border-0">
+                                        <div class="flex items-center justify-between gap-3 text-xs">
+                                            <span>{{ $line->employee?->name }}</span>
+                                            @if($line->employee?->email)
+                                                <form method="POST" action="{{ route('payroll.email', $line) }}">
+                                                    @csrf
+                                                    <button class="font-bold text-[#227c70]">Enviar</button>
+                                                </form>
+                                            @else
+                                                <span class="text-red-600">Sin correo</span>
+                                            @endif
+                                        </div>
+                                        @if(!empty($lineConcepts['earnings']))
+                                            <details class="mt-1">
+                                                <summary class="cursor-pointer text-[10px] font-bold text-[#227c70]">Ver detalle de devengados</summary>
+                                                <ul class="mt-1 space-y-0.5 text-[11px] text-[#71807a]">
+                                                    @foreach($lineConcepts['earnings'] as $item)
+                                                        <li class="flex justify-between gap-2"><span>{{ $item['concept'] }}</span><span class="font-semibold">${{ number_format($item['amount'], 2) }}</span></li>
+                                                    @endforeach
+                                                </ul>
+                                            </details>
                                         @endif
                                     </div>
                                 @endforeach

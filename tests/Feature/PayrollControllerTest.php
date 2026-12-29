@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Support\ColombianPayrollRates;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class PayrollControllerTest extends TestCase
@@ -244,6 +245,29 @@ class PayrollControllerTest extends TestCase
 
         $expectedNet = $expectedBase + $expectedTransport - round($expectedBase * 0.08, 2);
         $this->assertEqualsWithDelta($expectedNet, (float) $line->net_pay, 1.0);
+    }
+
+    public function test_payslip_email_includes_the_vacation_earnings_detail(): void
+    {
+        $this->authenticateWithCompany();
+        $employee = $this->createEmployee();
+        $this->createContract($employee, riskClass: 1);
+        $this->post(route('payroll.calculate'), [
+            'period' => '2026-10',
+            'payment_date' => '2026-10-31',
+            'employees' => [
+                ['third_party_id' => $employee->id, 'salary' => 1500000, 'worked_days' => 30, 'concepts' => [
+                    ['type' => 'vacation_enjoyed', 'days' => 7],
+                ]],
+            ],
+        ])->assertSessionHasNoErrors();
+        $line = PayrollLine::query()->firstOrFail();
+
+        $this->post(route('payroll.email', $line))->assertSessionHas('success');
+
+        $sentMessages = Mail::getSymfonyTransport()->messages();
+        $this->assertCount(1, $sentMessages);
+        $this->assertStringContainsString('Vacaciones disfrutadas', $sentMessages[0]->getMessage()->toString());
     }
 
     public function test_higher_risk_classes_produce_a_higher_arl_contribution(): void

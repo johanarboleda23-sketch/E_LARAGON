@@ -11,7 +11,7 @@ class PayrollRun extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['payment_date' => 'date'];
+    protected $casts = ['payment_date' => 'date', 'archived_at' => 'datetime'];
 
     public function lines()
     {

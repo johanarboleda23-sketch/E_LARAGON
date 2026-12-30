@@ -140,7 +140,13 @@
             </section>
 
             <section class="rounded-xl bg-white p-5 shadow-sm lg:col-span-2">
-                <h3 class="mb-4 font-bold">Terceros registrados</h3>
+                <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold">Terceros registrados</h3>
+                    <div class="flex gap-1 rounded-lg border border-gray-200 bg-gray-50 p-1 text-xs font-bold">
+                        <a href="{{ route('third-parties.index') }}" class="rounded px-3 py-1.5 {{ $showArchived ? 'text-gray-600' : 'bg-[#227c70] text-white' }}">Activos</a>
+                        <a href="{{ route('third-parties.index', ['archived' => 1]) }}" class="rounded px-3 py-1.5 {{ $showArchived ? 'bg-[#227c70] text-white' : 'text-gray-600' }}">Archivados</a>
+                    </div>
+                </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-sm">
                         <thead class="border-b bg-gray-50 text-xs uppercase">
@@ -195,14 +201,33 @@
                                         <div>{{ $thirdParty->address }}</div>
                                         <div class="text-xs text-gray-500">{{ collect([$thirdParty->neighborhood, $thirdParty->city])->filter()->implode(', ') }}</div>
                                     </td>
-                                    <td class="p-2">{{ $thirdParty->active ? 'Activo' : 'Inactivo' }}</td>
+                                    <td class="p-2">{{ $thirdParty->active ? 'Activo' : 'Inactivo' }}{{ $thirdParty->archived_at ? ' · Archivado' : '' }}</td>
                                     <td class="space-y-2 p-2">
                                         <a href="{{ route('third-parties.show', $thirdParty) }}" class="inline-block rounded bg-[#227c70] px-2 py-1 text-xs font-bold text-white">Ver ficha</a>
                                         <button type="button" onclick="document.getElementById('edit-third-party-{{ $thirdParty->id }}').showModal()" class="rounded bg-blue-600 px-2 py-1 text-xs font-bold text-white">Editar</button>
+                                        <a href="{{ route('accounting.vouchers.index.typed', ['voucherType' => 'ajuste_contable', 'third_party_id' => $thirdParty->id]) }}" class="inline-block rounded bg-amber-600 px-2 py-1 text-xs font-bold text-white">Nota de ajuste</a>
                                         <form method="POST" action="{{ route('third-parties.toggle-active', $thirdParty) }}">
                                             @csrf
                                             @method('PATCH')
                                             <button class="rounded px-2 py-1 text-xs font-bold text-white {{ $thirdParty->active ? 'bg-red-500' : 'bg-emerald-600' }}">{{ $thirdParty->active ? 'Desactivar' : 'Activar' }}</button>
+                                        </form>
+                                        @if ($thirdParty->archived_at)
+                                            <form method="POST" action="{{ route('third-parties.unarchive', $thirdParty) }}">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button class="rounded bg-gray-500 px-2 py-1 text-xs font-bold text-white">Restaurar</button>
+                                            </form>
+                                        @else
+                                            <form method="POST" action="{{ route('third-parties.archive', $thirdParty) }}">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button class="rounded bg-gray-500 px-2 py-1 text-xs font-bold text-white">Archivar</button>
+                                            </form>
+                                        @endif
+                                        <form method="POST" action="{{ route('third-parties.destroy', $thirdParty) }}" onsubmit="return confirm('¿Eliminar definitivamente este tercero?')">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button class="rounded bg-red-700 px-2 py-1 text-xs font-bold text-white">Eliminar</button>
                                         </form>
                                     </td>
                                 </tr>

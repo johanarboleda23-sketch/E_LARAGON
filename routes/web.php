@@ -171,6 +171,10 @@ Route::middleware(['auth', 'company'])->group(function () {
         Route::post('/nomina/calcular', [PayrollController::class, 'calculate'])->name('payroll.calculate');
         Route::post('/nomina/{line}/correo', [PayrollController::class, 'email'])->name('payroll.email');
         Route::get('/nomina/{run}', [PayrollController::class, 'show'])->name('payroll.show');
+        Route::get('/nomina/lineas/{line}/editar', [PayrollController::class, 'editLine'])->name('payroll.lines.edit');
+        Route::put('/nomina/lineas/{line}', [PayrollController::class, 'updateLine'])->name('payroll.lines.update');
+        Route::patch('/nomina/{run}/archivar', [PayrollController::class, 'archive'])->name('payroll.archive');
+        Route::patch('/nomina/{run}/desarchivar', [PayrollController::class, 'unarchive'])->name('payroll.unarchive');
         Route::post('/nomina/{run}/contabilizar', [PayrollController::class, 'account'])->name('payroll.account');
         Route::get('/nomina/{run}/seguridad-social', [PayrollController::class, 'socialSecurityFile'])->name('payroll.social-security.file');
         Route::post('/nomina/{run}/errores-seguridad-social/importar', [PayrollController::class, 'importSocialSecurityErrors'])->name('payroll.social-security.errors.import');
@@ -189,6 +193,9 @@ Route::middleware(['auth', 'company'])->group(function () {
         Route::post('/terceros/rut/extraer', [ThirdPartyController::class, 'extractRut'])->middleware('throttle:10,1')->name('third-parties.rut.extract');
         Route::post('/terceros/migrar', [ThirdPartyController::class, 'import'])->name('third-parties.import');
         Route::patch('/terceros/{thirdParty}/estado', [ThirdPartyController::class, 'toggleActive'])->name('third-parties.toggle-active');
+        Route::patch('/terceros/{thirdParty}/archivar', [ThirdPartyController::class, 'archive'])->name('third-parties.archive');
+        Route::patch('/terceros/{thirdParty}/desarchivar', [ThirdPartyController::class, 'unarchive'])->name('third-parties.unarchive');
+        Route::delete('/terceros/{thirdParty}', [ThirdPartyController::class, 'destroy'])->name('third-parties.destroy');
         Route::post('/contratos-empleado', [ThirdPartyController::class, 'storeContract'])->name('employee-contracts.store');
         Route::patch('/contratos-empleado/{contract}/estado', [ThirdPartyController::class, 'toggleContract'])->name('employee-contracts.toggle-active');
     });
@@ -273,6 +280,8 @@ Route::middleware(['auth', 'company'])->group(function () {
         Route::post('/items/import', [ItemController::class, 'import'])->name('items.import');
         Route::delete('/items', [ItemController::class, 'bulkDestroy'])->name('items.bulk-destroy');
         Route::resource('items', ItemController::class)->except('show');
+        Route::patch('/items/{item}/archivar', [ItemController::class, 'archive'])->name('items.archive');
+        Route::patch('/items/{item}/desarchivar', [ItemController::class, 'unarchive'])->name('items.unarchive');
         Route::post('/items/{item}/stock', [ItemController::class, 'adjustStock'])->name('items.stock');
         Route::put('/items/{item}/cuentas-puc', [ItemController::class, 'updateAccounts'])->name('items.accounts');
         Route::get('/costos', [CostController::class, 'index'])->name('costs.index');

@@ -522,7 +522,13 @@
                         <p class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#d96b4c]">03 / Historial</p>
                         <h2 class="mt-1 text-xl font-black text-[#192522]">Últimas nóminas</h2>
                     </div>
-                    <span class="rounded-full bg-[#edf7f4] px-3 py-1 text-xs font-bold text-[#227c70]">{{ $runs->count() }} periodos</span>
+                    <div class="flex items-center gap-3">
+                        <div class="flex gap-1 rounded-lg border border-[#d7dfd8] bg-[#f8faf8] p-1 text-xs font-bold">
+                            <a href="{{ route('payroll.index') }}#historial" class="rounded px-3 py-1.5 {{ $showArchived ?? false ? 'text-[#52635b]' : 'bg-[#227c70] text-white' }}">Activas</a>
+                            <a href="{{ route('payroll.index', ['archived' => 1]) }}#historial" class="rounded px-3 py-1.5 {{ $showArchived ?? false ? 'bg-[#227c70] text-white' : 'text-[#52635b]' }}">Archivadas</a>
+                        </div>
+                        <span class="rounded-full bg-[#edf7f4] px-3 py-1 text-xs font-bold text-[#227c70]">{{ $runs->count() }} periodos</span>
+                    </div>
                 </div>
                 <div class="mt-5 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
                     @forelse($runs as $run)
@@ -548,6 +554,21 @@
                                     <button type="submit" class="text-xs font-bold text-[#b65338]">Contabilizar ahora</button>
                                 </form>
                             @endif
+                            <div class="mt-2 ml-3 inline-flex flex-wrap gap-x-3 gap-y-1">
+                                @if($run->archived_at)
+                                    <form method="POST" action="{{ route('payroll.unarchive', $run) }}" class="inline">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button class="text-xs font-bold text-[#52635b]">Restaurar</button>
+                                    </form>
+                                @else
+                                    <form method="POST" action="{{ route('payroll.archive', $run) }}" class="inline" onsubmit="return confirm('¿Archivar esta nómina?')">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button class="text-xs font-bold text-[#52635b]">Archivar</button>
+                                    </form>
+                                @endif
+                            </div>
                             <div id="{{ $isFirstRun ? 'desprendibles' : 'desprendibles-'.$run->id }}" class="mt-3 border-t border-[#d7dfd8] pt-2">
                                 <h3 class="text-[10px] font-bold uppercase text-[#71807a]">Desprendibles</h3>
                                 @foreach($run->lines as $line)
@@ -555,14 +576,18 @@
                                     <div class="mt-2 border-b border-[#edf1ee] pb-2 last:border-0">
                                         <div class="flex items-center justify-between gap-3 text-xs">
                                             <span>{{ $line->employee?->name }}</span>
-                                            @if($line->employee?->email)
-                                                <form method="POST" action="{{ route('payroll.email', $line) }}">
-                                                    @csrf
-                                                    <button class="font-bold text-[#227c70]">Enviar</button>
-                                                </form>
-                                            @else
-                                                <span class="text-red-600">Sin correo</span>
-                                            @endif
+                                            <div class="flex items-center gap-2">
+                                                <a href="{{ route('payroll.lines.edit', $line) }}" class="font-bold text-blue-600">Editar</a>
+                                                <a href="{{ route('accounting.vouchers.index.typed', ['voucherType' => 'ajuste_contable', 'third_party_id' => $line->third_party_id, 'subject' => $line->employee?->name.' - '.$run->period]) }}" class="font-bold text-amber-700">Nota de ajuste</a>
+                                                @if($line->employee?->email)
+                                                    <form method="POST" action="{{ route('payroll.email', $line) }}">
+                                                        @csrf
+                                                        <button class="font-bold text-[#227c70]">Enviar</button>
+                                                    </form>
+                                                @else
+                                                    <span class="text-red-600">Sin correo</span>
+                                                @endif
+                                            </div>
                                         </div>
                                         @if(!empty($lineConcepts['earnings']))
                                             <details class="mt-1">

@@ -19,8 +19,8 @@ use App\Models\ThirdParty;
 use App\Services\AccountingEntryService;
 use App\Services\AccountingPeriodService;
 use App\Support\SpreadsheetReader;
-use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -115,6 +115,20 @@ class AccountingVoucherController extends Controller
                 'description' => 'Contabilización manual de '.$commercialDocument->consecutive,
                 'amount' => number_format((float) $commercialDocument->total, 2, '.', ''),
             ];
+        } elseif ($request->filled('third_party_id') || $request->filled('subject')) {
+            // Acceso directo de "Nota de ajuste" desde terceros, productos o nómina.
+            $thirdParty = $request->filled('third_party_id')
+                ? ThirdParty::find($request->integer('third_party_id'))
+                : null;
+            $subject = $thirdParty?->name ?? trim((string) $request->string('subject'));
+
+            $voucherPrefill = [
+                'voucher_type' => 'ajuste_contable',
+                'voucher_date' => now()->toDateString(),
+                'consecutive' => self::nextInternalConsecutive('ajuste_contable'),
+                'third_party' => $thirdParty?->name ?? '',
+                'description' => 'Ajuste contable'.($subject !== '' ? ' para '.$subject : ''),
+            ];
         }
 
         $accounts = ChartOfAccount::where('active', true)
@@ -128,7 +142,7 @@ class AccountingVoucherController extends Controller
             ->get();
         $customers = ThirdParty::where('is_customer', true)->where('active', true)->orderBy('name')->get();
         $suppliers = ThirdParty::where('is_supplier', true)->where('active', true)->orderBy('name')->get();
-            $employees = ThirdParty::where('is_employee', true)->where('active', true)->orderBy('name')->get();
+        $employees = ThirdParty::where('is_employee', true)->where('active', true)->orderBy('name')->get();
         $voucherType = $fixedVoucherType;
         $voucherTypeLabel = $fixedVoucherType ? (self::VOUCHER_TYPES[$fixedVoucherType] ?? $fixedVoucherType) : null;
         $nextConsecutive = $fixedVoucherType ? self::nextInternalConsecutive($fixedVoucherType) : null;

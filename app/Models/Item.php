@@ -23,6 +23,7 @@ class Item extends Model
         return [
             'stock' => 'float',
             'min_stock' => 'float',
+            'archived_at' => 'datetime',
         ];
     }
 

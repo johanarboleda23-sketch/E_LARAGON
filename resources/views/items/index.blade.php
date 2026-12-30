@@ -77,6 +77,10 @@
                     <span id="bulk-delete-items-count" class="text-sm text-gray-500" aria-live="polite">Selecciona registros para eliminarlos (máximo 1.000 por operación)</span>
                 </div>
                 <div class="overflow-x-auto">
+                    <div class="mb-3 flex justify-end gap-1 rounded-lg border border-pink-100 bg-pink-50 p-1 text-xs font-bold">
+                        <a href="{{ route('items.index', request()->except('archived')) }}" class="rounded px-3 py-1.5 {{ $showArchived ? 'text-gray-600' : 'bg-pink-600 text-white' }}">Activos</a>
+                        <a href="{{ route('items.index', array_merge(request()->except('archived'), ['archived' => 1])) }}" class="rounded px-3 py-1.5 {{ $showArchived ? 'bg-pink-600 text-white' : 'text-gray-600' }}">Archivados</a>
+                    </div>
                     <table class="min-w-full divide-y divide-pink-100">
                         <thead class="bg-pink-50">
                             <tr>
@@ -125,6 +129,7 @@
                                         </p>
                                     </td>
                                     <td class="px-6 py-4 text-sm"><a href="{{ route('items.edit', $item) }}" class="text-pink-600 hover:underline">Editar</a>
+                                        <a href="{{ route('accounting.vouchers.index.typed', ['voucherType' => 'ajuste_contable', 'subject' => $item->name]) }}" class="ml-3 text-amber-700 hover:underline">Nota de ajuste</a>
                                         @if ($item->type === 'producto')
                                             <form action="{{ route('items.stock', $item) }}" method="POST" class="mt-2 flex flex-wrap items-center gap-1">
                                                 @csrf
@@ -148,6 +153,19 @@
                                             @method('DELETE')
                                             <button class="ml-3 text-red-600 hover:underline">Eliminar</button>
                                         </form>
+                                        @if ($item->archived_at)
+                                            <form action="{{ route('items.unarchive', $item) }}" method="POST" class="inline">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button class="ml-3 text-gray-600 hover:underline">Restaurar</button>
+                                            </form>
+                                        @else
+                                            <form action="{{ route('items.archive', $item) }}" method="POST" class="inline">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button class="ml-3 text-gray-600 hover:underline">Archivar</button>
+                                            </form>
+                                        @endif
                                     </td>
                                 </tr>
                             @empty

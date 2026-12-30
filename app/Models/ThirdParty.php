@@ -19,6 +19,7 @@ class ThirdParty extends Model
         'is_employee' => 'boolean',
         'active' => 'boolean',
         'fiscal_responsibilities' => 'array',
+        'archived_at' => 'datetime',
     ];
 
     public function contracts(): HasMany

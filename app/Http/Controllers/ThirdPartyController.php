@@ -11,18 +11,23 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ThirdPartyController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $thirdParties = ThirdParty::with('contracts')->latest()->get();
+        $showArchived = $request->boolean('archived');
+        $thirdParties = ThirdParty::with('contracts')
+            ->when($showArchived, fn (Builder $query) => $query->whereNotNull('archived_at'), fn (Builder $query) => $query->whereNull('archived_at'))
+            ->latest()
+            ->get();
         $employees = ThirdParty::where('is_employee', true)->where('active', true)->orderBy('name')->get();
 
-        return view('third-parties.index', compact('thirdParties', 'employees'));
+        return view('third-parties.index', compact('thirdParties', 'employees', 'showArchived'));
     }
 
     public function show(ThirdParty $thirdParty): View
@@ -185,6 +190,44 @@ class ThirdPartyController extends Controller
         $thirdParty->update(['active' => ! $thirdParty->active]);
 
         return back()->with('success', 'Estado del tercero actualizado.');
+    }
+
+    public function archive(ThirdParty $thirdParty)
+    {
+        $thirdParty->update(['archived_at' => now()]);
+
+        return back()->with('success', 'Tercero archivado. Puedes consultarlo en la pestaña "Archivados".');
+    }
+
+    public function unarchive(ThirdParty $thirdParty)
+    {
+        $thirdParty->update(['archived_at' => null]);
+
+        return back()->with('success', 'Tercero restaurado.');
+    }
+
+    public function destroy(ThirdParty $thirdParty)
+    {
+        if ($this->hasHistory($thirdParty)) {
+            return back()->withErrors([
+                'thirdParty' => 'No se puede eliminar este tercero porque ya tiene movimientos o documentos asociados (contratos, nómina, préstamos, documentos comerciales, etc.). Puedes archivarlo en su lugar.',
+            ]);
+        }
+
+        $thirdParty->delete();
+
+        return redirect()->route('third-parties.index')->with('success', 'Tercero eliminado correctamente.');
+    }
+
+    private function hasHistory(ThirdParty $thirdParty): bool
+    {
+        return $thirdParty->contracts()->exists()
+            || DB::table('employee_loans')->where('third_party_id', $thirdParty->id)->exists()
+            || DB::table('payroll_lines')->where('third_party_id', $thirdParty->id)->exists()
+            || DB::table('commercial_documents')->where('third_party_id', $thirdParty->id)->exists()
+            || DB::table('support_documents')->where('third_party_id', $thirdParty->id)->exists()
+            || DB::table('retention_certificates')->where('third_party_id', $thirdParty->id)->exists()
+            || DB::table('opening_balance_invoices')->where('third_party_id', $thirdParty->id)->exists();
     }
 
     public function storeContract(Request $request)

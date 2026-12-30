@@ -15,6 +15,7 @@ class PayrollLine extends Model
     {
         return [
             'liquidation_concepts' => 'array',
+            'concepts_input' => 'array',
         ];
     }
 

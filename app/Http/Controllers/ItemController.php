@@ -41,8 +41,10 @@ class ItemController extends Controller
     // Muestra la lista de productos/servicios y la opción Modal
     public function index()
     {
+        $showArchived = request()->boolean('archived');
         $items = Item::query()
             ->with(['inventoryAccount', 'incomeAccount', 'unitConversions'])
+            ->when($showArchived, fn ($query) => $query->whereNotNull('archived_at'), fn ($query) => $query->whereNull('archived_at'))
             ->when(request('search'), function ($query, $search) {
                 $query->where(function ($query) use ($search) {
                     $query->where('name', 'like', "%{$search}%")
@@ -60,6 +62,7 @@ class ItemController extends Controller
             'postingAccounts' => $postingAccounts,
             'unitOptions' => self::UNITS,
             'unitFactorOptions' => self::UNIT_FACTOR_OPTIONS,
+            'showArchived' => $showArchived,
         ]);
     }
 
@@ -225,6 +228,20 @@ class ItemController extends Controller
             || $item->saleDetails()->withoutGlobalScopes()->exists()
             || $item->commercialDocumentLines()->withoutGlobalScopes()->exists()
             || $item->inventoryMovements()->withoutGlobalScopes()->exists();
+    }
+
+    public function archive(Item $item)
+    {
+        $item->update(['archived_at' => now()]);
+
+        return back()->with('success', 'Registro archivado. Puedes consultarlo en la pestaña "Archivados".');
+    }
+
+    public function unarchive(Item $item)
+    {
+        $item->update(['archived_at' => null]);
+
+        return back()->with('success', 'Registro restaurado.');
     }
 
     public function updateAccounts(Request $request, Item $item)
